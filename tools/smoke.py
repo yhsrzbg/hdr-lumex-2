@@ -18,7 +18,7 @@ if "--isolated" in sys.argv:
     print("Testing extracted app without developer PATH or library overrides", flush=True)
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
-    os.chdir(root)
+    # Windows locks the working directory. Only children enter the fixture tree.
 
     def fixture(dst, transfer="smpte2084", depth=10, primaries="bt2020"):
         pixel = "yuv420p10le" if depth == 10 else "yuv420p"
@@ -28,12 +28,12 @@ with tempfile.TemporaryDirectory() as temp:
                 "-c:v", "libx264", "-threads", "2", "-preset", "ultrafast",
                 "-color_range", "tv", "-colorspace", "bt2020nc",
                 "-color_primaries", primaries, "-color_trc", transfer,
-                "-x264-params", opts, dst], check=True)
+                "-x264-params", opts, dst], cwd=root, check=True)
 
     def run(src, *args, reject=False):
-        out = Path("output.json")
+        out = root / "output.json"
         out.unlink(missing_ok=True)
-        r = sp.run([app, "--analyze", src, *args, "--json", out], timeout=60, env=environment)
+        r = sp.run([app, "--analyze", src, *args, "--json", out], cwd=root, timeout=60, env=environment)
         if reject:
             assert r.returncode != 0 and not out.exists(), src
             return
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as temp:
     fixture(src)
     for ext in ("mkv", "mov", "ts"):
         sp.run(["ffmpeg", "-nostdin", "-v", "error", "-i", src, "-c", "copy",
-                "remux." + ext], check=True)
+                "remux." + ext], cwd=root, check=True)
         remux = run("remux." + ext)
         assert len(remux["results"]) == 4
         assert remux["results"][0]["time"] == 0
@@ -59,9 +59,9 @@ with tempfile.TemporaryDirectory() as temp:
         assert abs(sum(s[k] for k in ("r709", "rp3", "r2020")) - 1) < 1e-10
     assert sum(report["stats"]["histogram"]) == 4
     assert report["stats"]["max_fall"] == max(s["avg"] for s in report["results"])
-    html = Path("chart.html").read_text(encoding="utf-8")
+    html = (root / "chart.html").read_text(encoding="utf-8")
     assert "createHdrChart" in html and "__ANALYSIS_DATA__" not in html
-    assert struct.unpack(">II", Path("chart.png").read_bytes()[16:24]) == (1920, 1280)
+    assert struct.unpack(">II", (root / "chart.png").read_bytes()[16:24]) == (1920, 1280)
     assert len(run(src, "--interval", "0", "--full")["results"]) == 16
     assert len(run(src, "--interval", "2")["results"]) == 2
     gpu = run(src, "--gpu")
