@@ -25,6 +25,12 @@ jobs:
           sudo apt-get install -y build-essential libclang-dev nasm meson ninja-build pkg-config libva-dev libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xdotool python3-xlib python3-pil tesseract-ocr-eng tesseract-ocr ffmpeg
       - if: runner.os == 'macOS'
         run: brew install nasm meson ninja pkgconf ffmpeg
+      - name: Locate the Git client used by checkout
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $gitDir = Split-Path -Parent (Get-Command git.exe).Source
+          "NATIVE_GIT_BIN=$gitDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
@@ -76,17 +82,32 @@ jobs:
       - name: Stage verified app and corresponding source in UCRT64
         if: runner.os == 'Windows' && github.event_name != 'pull_request' && github.event.repository.private
         shell: msys2 {0}
-        run: /ucrt64/bin/python3 tools/package.py target/release/hdr-lumex-2.exe
+        run: |
+          # MSYS2 deliberately starts with an isolated PATH. Add only Git for
+          # Windows here, after compilation, keeping UCRT64 tools first.
+          export PATH="$PATH:$(cygpath -u "$NATIVE_GIT_BIN")"
+          git --version
+          /ucrt64/bin/python3 tools/package.py target/release/hdr-lumex-2.exe
       - name: Check supplemental license evidence offline
         if: runner.os == 'Linux' && github.event_name != 'pull_request' && github.event.repository.private
         run: python3 legal/check.py
       - uses: actions/upload-artifact@v6
         if: github.event_name != 'pull_request' && github.event.repository.private
         with:
-          name: hdr-lumex-2-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          name: hdr-lumex-2-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-source
+          path: |
+            out/*-source.zip
+            out/audit.json
+            out/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+      - uses: actions/upload-artifact@v6
+        if: github.event_name != 'pull_request' && github.event.repository.private
+        with:
+          name: hdr-lumex-2-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-app
           path: |
             out/*-app.zip
-            out/*-source.zip
             out/audit.json
             out/SHA256SUMS
           if-no-files-found: error

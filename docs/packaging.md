@@ -13,7 +13,7 @@ python3 tools/package.py "$bin"
 
 ## 下载私有测试包
 
-在 GitHub Actions 的 Native builds 中选取成功作业对应的提交。从 Artifacts 下载相应系统与架构的归档，解压外层 ZIP 后用 SHA256SUMS 核验。Windows 可在 PowerShell 执行 `Get-FileHash *.zip -Algorithm SHA256` 对照。再将 app.zip 解压到单独目录，保留 DLL 和许可目录。Windows 启动 hdr-lumex-2.exe，macOS 和 Linux 运行 hdr-lumex-2。源码包用于重建和许可复核，不是运行时依赖。测试产物保留 5 天，过期可在私有仓库中重新运行同一提交的工作流。仓库转为公开后该上传步骤不再启用。
+在 GitHub Actions 的 Native builds 中选取成功作业对应的提交。从 Artifacts 下载相应系统与架构的 app 和 source 两份归档。两份共享提交标识、审计记录与校验单。解压外层 ZIP 后将内层 ZIP 放在同一目录，用 SHA256SUMS 核验。Windows 可在 PowerShell 执行 `Get-FileHash *.zip -Algorithm SHA256` 对照。再将 app.zip 解压到单独目录，保留 DLL 和许可目录。Windows 启动 hdr-lumex-2.exe，macOS 和 Linux 运行 hdr-lumex-2。源码包用于重建和许可复核，不是运行时依赖。测试产物保留 5 天，过期可在私有仓库中重新运行同一提交的工作流。仓库转为公开后该上传步骤不再启用。
 
 ## 产物和退出状态
 
@@ -42,6 +42,6 @@ bash tools/ci.sh
 
 ## Windows 和可复现性边界
 
-在 MSYS2 UCRT64 内使用 objdump 递归检查导入表。系统 DLL 由 Windows 提供。仅收集 UCRT64 中经 pacman 确认来源、具有许可文件的已知运行库，记录包版本和 DLL 摘要。缺失、未知、缺许可或意外引入动态 FFmpeg 时，停止生成应用包。出现未覆盖的软件包时，先审核其来源和再分发条件，再更新允许列表。驱动及运行时动态加载项可能不出现在导入表中，仍需在无开发工具的 Windows 环境验证启动、CPU 回退、硬解和导出。随附的非系统 DLL 需要另外核对相应源码与许可要求。
+Windows 作业打包时在 UCRT64 的 PATH 末尾加入检出代码所用的 Git 目录，保留原有编译器和依赖优先级。在 MSYS2 UCRT64 内使用 objdump 递归检查导入表。系统 DLL 由 Windows 提供。仅收集 UCRT64 中经 pacman 确认来源、具有许可文件的已知运行库，记录包版本和 DLL 摘要。缺失、未知、缺许可或意外引入动态 FFmpeg 时，停止生成应用包。出现未覆盖的软件包时，先审核其来源和再分发条件，再更新允许列表。驱动及运行时动态加载项可能不出现在导入表中，仍需在无开发工具的 Windows 环境验证启动、CPU 回退、硬解和导出。随附的非系统 DLL 需要另外核对相应源码与许可要求。
 
 ZIP 使用固定时间戳、权限和排序。比较重复打包时须使用相同的输入、环境、构建记录、Python 和压缩库版本。独立重新编译时，系统 SDK、编译器、构建路径等可能不同。校验值可验证完整性，不能代替签名或证明独立编译的结果相同。
