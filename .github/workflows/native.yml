@@ -37,7 +37,7 @@ jobs:
             mingw-w64-ucrt-x86_64-rust mingw-w64-ucrt-x86_64-libvpl
             mingw-w64-ucrt-x86_64-ffmpeg
       - name: Compile, test and check binary dependencies
-        shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'bash' }}
+        shell: ${{ matrix.os == 'windows-2022' && 'msys2 {0}' || 'bash' }}
         run: |
           set -euo pipefail
           bash tools/build-ffmpeg.sh
