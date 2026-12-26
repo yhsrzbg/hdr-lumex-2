@@ -335,7 +335,7 @@ mod tests {
         let frame = rgb_frame(3, &pixels);
         let flag = AtomicBool::new(false);
         let s = measure(&frame, 0., true, false, &flag).unwrap();
-        near(s.peak, 2627.0021201126703);
+        near(s.peak, 2_627.002_120_112_67);
         near(s.avg, s.peak * (1.0 + pq_lut()[5]) / 4.0);
         near(s.r709, 0.75);
         near(s.r2020, 0.25);

@@ -29,3 +29,8 @@ if grep -Ei '(avcodec|avformat|avutil|swscale|dav1d)[-0-9.]*\.(dll|so|dylib)' im
   exit 1
 fi
 python3 tools/smoke.py "$bin"
+python3 tools/precision.py "$bin"
+# The Ubuntu image supplies all three additional test encoders.
+if [[ $RUNNER_OS == Linux ]]; then
+  python3 tools/codecs.py "$bin"
+fi

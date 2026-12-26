@@ -2,6 +2,7 @@ name: Native builds
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
   workflow_dispatch:
 permissions:

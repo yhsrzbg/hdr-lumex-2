@@ -182,7 +182,7 @@ struct Converter {
     output: Video,
 }
 impl Converter {
-    fn new(src: &Video, full: bool) -> Result<Self> {
+    fn new(src: &Video, full: bool, legacy: bool) -> Result<Self> {
         let (w, h) = (src.width(), src.height());
         ensure!(
             w > 0 && h > 0 && u64::from(w) * u64::from(h) <= 8192 * 4320,
@@ -202,6 +202,16 @@ impl Converter {
         output.set_width(w);
         output.set_height(h);
         unsafe {
+            // FFmpeg 7.1 libswscale/yuv2rgb.c normalizes limited luma
+            // with 255/219. At 10 bits nominal white (940) then maps to
+            // 255*4 = 1020 instead of 1023. Apply the same 16.16 gain to
+            // luma and chroma before rounding. Full-range input is already
+            // in 0..1023. Legacy mode intentionally keeps the old scale.
+            let gain = if full || legacy {
+                1 << 16
+            } else {
+                ((1023 << 16) + 510) / 1020
+            };
             let coeff = sws_getCoefficients(SWS_CS_BT2020);
             ensure!(
                 sws_setColorspaceDetails(
@@ -211,7 +221,7 @@ impl Converter {
                     coeff,
                     1,
                     0,
-                    1 << 16,
+                    gain,
                     1 << 16
                 ) >= 0,
                 "BT.2020 conversion unavailable"
@@ -248,7 +258,94 @@ impl Converter {
     }
 }
 
+// Reproduce FFmpeg 7.1 vf_pad for common planar 10-bit sources. Padding
+// *before* upsampling matters at the chroma boundary. Reuse the canvas.
+// drawutils.c scales limited-range 8-bit black (16,128,128) by 1023/255,
+// resulting in (64,514,514), not nominal neutral chroma (512).
+fn legacy_canvas<'a>(
+    storage: &'a mut Option<Video>,
+    src: &'a Video,
+    full: bool,
+) -> Result<&'a Video> {
+    let (w, h) = (src.width(), src.height());
+    ensure!(w > 0 && h > 0, "Empty frame");
+    ensure!(w <= 3840 && h <= 2160, "Legacy canvas limited to 3840x2160");
+    if (w, h) == (3840, 2160) {
+        return Ok(src);
+    }
+    let (sub_x, sub_y) = match src.format() {
+        Pixel::YUV420P10LE | Pixel::P010LE => (1, 1),
+        Pixel::YUV422P10LE => (1, 0),
+        Pixel::YUV444P10LE => (0, 0),
+        _ => bail!("Unsupported legacy padding format {:?}", src.format()),
+    };
+    let p010 = src.format() == Pixel::P010LE;
+    if storage.as_ref().is_none_or(|v| v.format() != src.format()) {
+        let mut dst = Video::empty();
+        dst.set_format(src.format());
+        dst.set_width(3840);
+        dst.set_height(2160);
+        unsafe {
+            ensure!(
+                av_frame_get_buffer(dst.as_mut_ptr(), 32) >= 0,
+                "cannot allocate legacy canvas"
+            );
+        }
+        for i in 0..dst.planes() {
+            let white = if p010 { 65535_u32 } else { 1023 };
+            let code = if full {
+                if i == 0 {
+                    0
+                } else {
+                    white.div_ceil(2)
+                }
+            } else {
+                (white * if i == 0 { 16 } else { 128 } + 127) / 255
+            };
+            let bytes = (code as u16).to_le_bytes();
+            for px in dst.data_mut(i).as_chunks_mut::<2>().0 {
+                *px = bytes;
+            }
+        }
+        *storage = Some(dst);
+    }
+    let dst = storage.as_mut().unwrap();
+    let x = (((3840 - w) / 2) >> sub_x) << sub_x;
+    let y = (((2160 - h) / 2) >> sub_y) << sub_y;
+    for i in 0..dst.planes() {
+        let (sx, sy) = if i == 0 { (0, 0) } else { (sub_x, sub_y) };
+        let bytes = if p010 && i == 1 { 4 } else { 2 };
+        let stride = dst.stride(i);
+        let offset = (y >> sy) as usize * stride + (x >> sx) as usize * bytes;
+        let width = src.plane_width(i) as usize * bytes;
+        let height = src.plane_height(i) as usize;
+        ensure!(
+            offset + stride * (height - 1) + width <= dst.data(i).len(),
+            "legacy plane out of range"
+        );
+        // FFmpeg-decoded planes may have a negative stride. Copy exactly
+        // width bytes per row instead of constructing an unsigned source slice.
+        unsafe {
+            let f = &*src.as_ptr();
+            ensure!(
+                f.linesize[i].unsigned_abs() as usize >= width && !f.data[i].is_null(),
+                "invalid source plane"
+            );
+            av_image_copy_plane(
+                dst.data_mut(i).as_mut_ptr().add(offset),
+                stride as i32,
+                f.data[i],
+                f.linesize[i],
+                width as i32,
+                height as i32,
+            );
+        }
+    }
+    Ok(dst)
+}
+
 struct Sampler<'a> {
+    canvas: Option<Video>,
     options: Options,
     cancel: &'a AtomicBool,
     gpu: bool,
@@ -284,14 +381,19 @@ impl Sampler<'_> {
         };
         depth(src.format().into())?;
         let full = self.full.unwrap_or_default();
+        let src = if self.options.legacy {
+            legacy_canvas(&mut self.canvas, &src, full)?
+        } else {
+            &src
+        };
         let (w, h) = (src.width(), src.height());
         if self.converter.as_ref().is_none_or(|c| {
             let spec = c.scaler.input();
             c.full != full || (spec.format, spec.width, spec.height) != (src.format(), w, h)
         }) {
-            self.converter = Some(Converter::new(&src, full)?);
+            self.converter = Some(Converter::new(src, full, self.options.legacy)?);
         }
-        let converted = self.converter.as_mut().unwrap().run(&src)?;
+        let converted = self.converter.as_mut().unwrap().run(src)?;
         self.results.push(color::measure(
             converted,
             time,
@@ -435,6 +537,7 @@ fn attempt(
     let mut decoder = hardware::open(params.clone(), tb, device)?;
     let decoder_name = format!("{} / {}", device, decoder.codec().unwrap().name());
     let mut sampler = Sampler {
+        canvas: None,
         options,
         cancel,
         gpu: device != "cpu",
@@ -583,5 +686,44 @@ mod tests {
             |_, _| panic!(),
         );
         assert_eq!(result.unwrap_err().to_string(), "cancelled");
+    }
+
+    #[test]
+    fn hdr_checks_reject_dynamic_frame_data() {
+        let mut params = av::codec::Parameters::new();
+        unsafe {
+            let p = &mut *params.as_mut_ptr();
+            p.color_trc = AVColorTransferCharacteristic::AVCOL_TRC_SMPTE2084;
+            p.color_primaries = AVColorPrimaries::AVCOL_PRI_BT2020;
+            p.color_space = AVColorSpace::AVCOL_SPC_BT2020_NCL;
+        }
+        use AVFrameSideDataType::*;
+        for item in [
+            AV_FRAME_DATA_DYNAMIC_HDR_PLUS,
+            AV_FRAME_DATA_DOVI_RPU_BUFFER,
+            AV_FRAME_DATA_DOVI_METADATA,
+            AV_FRAME_DATA_DYNAMIC_HDR_VIVID,
+        ] {
+            let mut f = Video::empty();
+            validate_frame(&f, &params).unwrap();
+            unsafe {
+                assert!(!av_frame_new_side_data(f.as_mut_ptr(), item, 64).is_null());
+            }
+            assert!(validate_frame(&f, &params).is_err());
+        }
+    }
+
+    #[test]
+    fn reject_wrong_matrix_and_depth() {
+        assert!(tags(
+            AVColorTransferCharacteristic::AVCOL_TRC_SMPTE2084,
+            AVColorPrimaries::AVCOL_PRI_BT2020,
+            AVColorSpace::AVCOL_SPC_BT709
+        )
+        .is_err());
+        for format in [Pixel::YUV420P10LE, Pixel::P010LE] {
+            depth(format.into()).unwrap();
+        }
+        assert!(depth(Pixel::YUV420P.into()).is_err());
     }
 }

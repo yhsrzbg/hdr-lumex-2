@@ -30,7 +30,9 @@ unsafe extern "C" fn choose(
             if cfg.is_null() {
                 break;
             }
-            if (*cfg).device_type == kind && (*cfg).pix_fmt == *formats && ((*cfg).methods & 1) != 0
+            if (*cfg).device_type == kind
+                && (*cfg).pix_fmt == *formats
+                && ((*cfg).methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX as i32) != 0
             {
                 return *formats;
             }

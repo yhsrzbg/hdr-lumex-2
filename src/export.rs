@@ -350,8 +350,9 @@ mod tests {
         );
         for (y, color) in [(310, AMBER), (310, MINT), (646, LILAC), (982, BLUE)] {
             assert!(pixels[(y * W * 3)..((y + HEIGHT) * W * 3)]
-                .chunks_exact(3)
-                .any(|p| p == color));
+                .as_chunks::<3>()
+                .0
+                .contains(&color));
         }
     }
 }

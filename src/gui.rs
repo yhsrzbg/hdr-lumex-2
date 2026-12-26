@@ -225,7 +225,7 @@ impl Lumex {
             ui.checkbox(&mut self.options.gpu, "Prefer GPU decoding")
                 .on_hover_text("Try hardware decoding and fall back to the CPU if unavailable.");
             ui.checkbox(&mut self.options.legacy, "v3 compatibility")
-                .on_hover_text("Use the earlier analysis conventions for comparisons.");
+                .on_hover_text("Use the v3 matrix, range and padded 3840 × 2160 canvas.");
             ui.add_space(6.);
             if let Some(path) = &self.path {
                 if ui
@@ -458,14 +458,13 @@ fn dashboard(ui: &mut Ui, report: &Report, mut reset: bool) {
 }
 
 fn timeline(ui: &mut Ui, report: &Report, gamut: bool, height: f32, reset: bool) {
-    let (title, unit, series): (_, _, &[(&str, Color32)]) = if gamut {
+    let (title, series): (_, &[(&str, Color32)]) = if gamut {
         (
             "Gamut coverage",
-            "%",
             &[("Rec.709", BLUE), ("P3 only", LILAC), ("2020 only", AMBER)],
         )
     } else {
-        ("Luminance", " nit", &[("Peak", AMBER), ("Average", MINT)])
+        ("Luminance (nits)", &[("Peak", AMBER), ("Average", MINT)])
     };
     ui.horizontal_wrapped(|ui| {
         ui.strong(title);
@@ -486,7 +485,11 @@ fn timeline(ui: &mut Ui, report: &Report, gamut: bool, height: f32, reset: bool)
     let mut plot = Plot::new(title)
         .height(height)
         .y_axis_min_width(52.)
-        .default_x_bounds(-0.01 * end, end * 1.01)
+        // In egui_plot 0.32 default_x_bounds resets *every* paint,
+        // including the next linked plot. Include endpoints only on auto-fit.
+        .include_x(0.)
+        .include_x(end)
+        .set_margin_fraction(vec2(0.01, 0.01))
         .default_y_bounds(-top * 0.02, top)
         .link_axis("time", [true, false])
         .link_cursor("cursor", [true, false])
@@ -495,12 +498,32 @@ fn timeline(ui: &mut Ui, report: &Report, gamut: bool, height: f32, reset: bool)
         .allow_scroll(false)
         .allow_boxed_zoom(false)
         .x_axis_formatter(|m, _| format!("{}s", m.value))
-        .label_formatter(move |name, p| format!("{:.3} s\n{name}   {:.2}{unit}", p.x, p.y));
+        .y_grid_spacer(move |_| {
+            let max = if gamut { 100. } else { top / 1.05 };
+            let step = max / 4.;
+            (0..=4)
+                .map(|i| egui_plot::GridMark {
+                    value: i as f64 * step,
+                    step_size: step * 2.,
+                })
+                .collect()
+        })
+        .y_axis_formatter(move |m, _| {
+            if gamut {
+                format!("{:.0}%", m.value)
+            } else if top > 20. {
+                format!("{:.0}", m.value)
+            } else {
+                format!("{:.2}", m.value)
+            }
+        })
+        .label_formatter(|_, _| String::new())
+        .show_y(false);
     if reset {
         plot = plot.reset();
     }
     let width = ui.available_width().max(1.) as usize;
-    plot.show(ui, |p| {
+    let response = plot.show(ui, |p| {
         let bounds = p.plot_bounds();
         let first = samples
             .partition_point(|s| s.time < bounds.min()[0])
@@ -522,6 +545,30 @@ fn timeline(ui: &mut Ui, report: &Report, gamut: bool, height: f32, reset: bool)
             }
         }
     });
+    if let Some(pos) = response.response.hover_pos() {
+        let time = response.transform.value_from_position(pos).x;
+        response.response.on_hover_ui_at_pointer(|ui| {
+            ui.monospace(nearest_label(samples, time));
+        });
+    }
+}
+
+fn nearest_label(samples: &[crate::Sample], time: f64) -> String {
+    let i = samples.partition_point(|s| s.time < time);
+    let nearest = if i == 0 {
+        0
+    } else if i == samples.len() || time - samples[i - 1].time <= samples[i].time - time {
+        i - 1
+    } else {
+        i
+    };
+    let Some(s) = samples.get(nearest) else {
+        return String::new();
+    };
+    format!(
+        "{:.3} s\nPeak    {:.2} nit\nMean    {:.2} nit\n709     {:.2}%\nP3 only {:.2}%\n2020    {:.2}%",
+        s.time, s.peak, s.avg, s.r709 * 100., s.rp3 * 100., s.r2020 * 100.
+    )
 }
 
 // Limit geometry for long clips while preserving narrow spikes and their order.
