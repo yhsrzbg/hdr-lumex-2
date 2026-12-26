@@ -6,7 +6,7 @@
 
 - Linux 使用 libva-dev 提供 VAAPI 和 DRM，另需图形开发包。运行环境仍需 libva 与 libva-drm 的动态库。无 GPU 驱动时可用 CPU。
 - Windows 使用 MSYS2 UCRT64 的 GCC、Rust、Clang 和 libvpl。以下命令在 UCRT64 shell 内执行。部署时根据 `objdump -p` 的结果核对 oneVPL 和 MinGW 运行库等 DLL，验证干净系统能启动后再打包。
-- macOS 使用 Xcode 工具链和 VideoToolbox。ffmpeg-sys-next 7.1.3 的 static 功能会强制链接已移除的 QTKit，因此这里用只含静态库的前缀让 Apple 链接器查找归档。CI 以 `otool -L` 检查实际结果。FFmpeg 7.1.5 的此后端不含 AV1 硬解，使用 dav1d 回退。
+- macOS 使用 Xcode 工具链和 VideoToolbox。ffmpeg-sys-next 8.1.0 的 static 功能会强制链接已移除的 QTKit，因此这里用只含静态库的前缀让 Apple 链接器查找归档。CI 以 `otool -L` 检查实际结果。FFmpeg 7.1.5 的此后端不含 AV1 硬解，使用 dav1d 回退。
 
 ```bash
 bash tools/build-ffmpeg.sh
@@ -20,6 +20,8 @@ case "$(uname -s)" in
   MINGW*|MSYS*)
     export FFMPEG_DIR="$(cygpath -m "$FFMPEG_DIR")"
     export LIBCLANG_PATH="$(cygpath -m /ucrt64/bin)"
+    export CC=gcc
+    export BINDGEN_EXTRA_CLANG_ARGS="--target=x86_64-w64-windows-gnu -isystem $(cygpath -m /ucrt64/include)"
     bin+=.exe ;;
 esac
 cargo build "${opts[@]}"
@@ -38,4 +40,4 @@ python3 tools/smoke.py "$bin"
 
 保留根目录 LICENSE、NOTICE 中的原作者版权和 MIT 声明。当前构建使用未修改的 [FFmpeg 7.1.5](https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz)（LGPL-2.1-or-later）、[dav1d 1.5.1](https://deb.debian.org/debian/pool/main/d/dav1d/dav1d_1.5.1.orig.tar.xz)（BSD-2-Clause），Linux/Windows 还使用 [nv-codec-headers 12.1.14.0](https://deb.debian.org/debian/pool/main/n/nv-codec-headers/nv-codec-headers_12.1.14.0.orig.tar.xz)。脚本把 FFmpeg 和 dav1d 的许可文件及构建配置复制到 `.build/ffmpeg/share/ffmpeg-build/`，NVIDIA 版权声明保留在 `include/ffnvcodec/` 的头文件中。
 
-分发前将这些材料、第三方组件及运行库许可与成品一并整理。给接收者提供与成品匹配的完整对应源码，包括项目、Cargo 依赖（可用 `cargo vendor --locked`）、上述媒体库原始源码和所有补丁、配置、构建与重新链接说明。验证可用修改后的库重新生成程序。若涉及签名或安装限制，先核查安装信息要求。不要只提供上游链接。当前工作流仅验证构建，未生成经审核的发行包。
+分发前将这些材料、第三方组件及运行库许可与成品一并整理。给接收者提供与成品匹配的完整对应源码，包括项目、Cargo 依赖（可用 `cargo vendor --locked`）、上述媒体库原始源码和所有补丁、配置、构建与重新链接说明。验证可用修改后的库重新生成程序。若涉及签名或安装限制，先核查安装信息要求。不要只提供上游链接。[私有测试打包](packaging.md)保留待复核记录，尚未生成经审核的发行包。

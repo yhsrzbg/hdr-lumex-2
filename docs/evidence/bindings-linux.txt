@@ -1,0 +1,93 @@
+   Compiling clang-sys v1.9.1
+   Compiling bindgen v0.72.1
+   Compiling rustc-hash v2.1.5
+   Compiling ffmpeg-next v8.1.0
+   Compiling hdr-lumex-2 v0.1.0 (/workspace/hdr-lumex-2)
+   Compiling ffmpeg-sys-next v8.1.0
+    Finished `dev` profile [unoptimized] target(s) in 14.53s
+    Finished `release` profile [optimized] target(s) in 0.37s
+    Finished `release` profile [optimized] target(s) in 0.19s
+     Running unittests src/main.rs (target/release/build/hdr-lumex-2/e8fa2d72b3e1fa70/out/hdr_lumex_2-e8fa2d72b3e1fa70)
+
+running 16 tests
+test color::tests::all_pq_codes_and_inverse ... ok
+test color::tests::invalid_input_fails ... ok
+test color::tests::odd_dimensions_stride_black_and_subsample ... ok
+test color::tests::primaries_and_d65 ... ok
+test color::tests::blocks_and_tail_match_direct_scalar_pq ... ok
+test color::tests::stats_and_histogram_edges ... ok
+test color::tests::v320_golden_and_virtual_padding ... ok
+test decode::tests::cancellation_precedes_open_and_retry ... ok
+test color::tests::reproducible_across_worker_counts ... ok
+test decode::tests::hdr_checks_reject_dynamic_frame_data ... ok
+test decode::tests::nearest_half_up ... ok
+test decode::tests::reject_wrong_matrix_and_depth ... ok
+test export::tests::offline_report_escapes_script_boundaries_and_preserves_data ... ok
+test gui::tests::dashboard_draws_single_black_frame_at_both_widths ... ok
+test gui::tests::timeline_preserves_peaks_and_troughs_in_order ... ok
+test export::tests::png_roundtrip_has_all_chart_colors_and_title ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/abi.rs (target/release/build/hdr-lumex-2/352484a36c1bbc65/out/abi-352484a36c1bbc65)
+
+running 1 test
+C ABI: type.field size alignment offset
+AVHWAccel.pix_fmt 24 8 16
+AVCodecParser.parser_parse 64 8 40
+AVFormatContext.interrupt_callback 472 8 216
+AVBPrint.size_max 1024 8 16
+AVOption.flags 64 8 48
+AVOptionRanges.nb_components 16 8 12
+tm.tm_year 56 8 20
+AVCodecContext.get_format 864 8 192
+AVCodecContext.hw_device_ctx 864 8 560
+AVCodecParameters.coded_side_data 176 8 32
+AVFrame.linesize 440 8 64
+AVFrame.hw_frames_ctx 440 8 352
+AVFrame.duration 440 8 432
+AVHWDeviceContext.hwctx 40 8 16
+AVHWFramesContext.sw_format 80 8 64
+AVPacket.side_data_elems 104 8 56
+
+test native_layouts_match_bindings ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+19994864 target/release/hdr-lumex-2
+e489d162b2784d8373a8b87bd2c2d82a5e29d770ddd631f4152d78aea7f43c98  target/release/hdr-lumex-2
+	linux-vdso.so.1 (0x00007f21016ab000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007f21002de000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f21001ee000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f20ffffa000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f21016ad000)
+	libva-drm.so.2 => /lib/x86_64-linux-gnu/libva-drm.so.2 (0x00007f20ffff5000)
+	libva.so.2 => /lib/x86_64-linux-gnu/libva.so.2 (0x00007f20fffbc000)
+	libdrm.so.2 => /lib/x86_64-linux-gnu/libdrm.so.2 (0x00007f20fffa5000)
+[AVHWDeviceContext @ 0x559263e1a6c0] Cannot load libcuda.so.1
+[AVHWDeviceContext @ 0x559263e1a6c0] Could not dynamically load CUDA
+Error: expected interval 0, 1 or 2
+Error: Choose a new, writable output file (hdr.mp4)
+
+Caused by:
+    File exists (os error 17)
+Error: HLG is not HDR10
+Error: HDR10 requires PQ / ST 2084
+Error: HDR10 requires BT.2020 primaries
+Error: HDR10 requires 10-bit video
+Smoke OK 7.1.5 cpu / h264 cpu / h264
+limited Y, expected 10-bit RGB, measured nits
+64 0.0 0.0
+174 128.4589 0.595511
+502 511.5 92.69847
+721 767.25 981.175502
+940 1023.0 10000.0
+full Y, expected 10-bit RGB, measured nits
+0 0 0.0
+128 128 0.595511
+512 512 92.69847
+768 768 990.014412
+1023 1023 10000.0
+cpu / hevc [0.0, 0.25, 0.5, 1.0, 1.25, 1.5, 1.75]
+cpu / libdav1d [0.0, 0.25, 0.5, 1.0, 1.25, 1.5, 1.75]
+cpu / vp9 [0.0, 0.25, 0.5, 1.0, 1.25, 1.5, 1.75]

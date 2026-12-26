@@ -20,13 +20,26 @@ def compare(directory, full):
     frames = b"".join(struct.pack("<H", level) * (w*h)
                       + struct.pack("<H", 512) * (w*h//2) for level in levels)
     path = directory / ("full.mp4" if full else "limited.mp4")
-    tag = "pc" if full else "tv"
+    # Supply code values unchanged. Tag the compressed stream separately to
+    # keep the fixture generator from rescaling or rematrixing the samples.
+    elementary = path.with_suffix(".h264")
     cmd = ["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "yuv420p10le",
-           "-video_size", f"{w}x{h}", "-framerate", "1", "-color_range", tag, "-i", "pipe:0",
-           "-color_range", tag, "-colorspace", "bt2020nc", "-color_primaries", "bt2020",
-           "-color_trc", "smpte2084", "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast",
-           "-x264-params", "colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc", path]
+           "-video_size", f"{w}x{h}", "-framerate", "1", "-i", "pipe:0",
+           "-noauto_conversion_filters", "-c:v", "libx264", "-preset", "ultrafast",
+           "-x264-params", "qp=0:threads=1", elementary]
     subprocess.run(cmd, input=frames, check=True)
+    metadata = (f"h264_metadata=video_full_range_flag={int(full)}"
+                ":colour_primaries=9:transfer_characteristics=16:matrix_coefficients=9")
+    subprocess.run(["ffmpeg", "-v", "error", "-r", "1", "-i", elementary,
+                    "-c", "copy", "-bsf:v", metadata, path], check=True)
+    decoded = subprocess.check_output(["ffmpeg", "-v", "error", "-noauto_conversion_filters",
+                                      "-i", path, "-pix_fmt", "+yuv420p10le",
+                                      "-f", "rawvideo", "pipe:1"])
+    if decoded != frames:
+        mismatch = next((i for i, (x, y) in enumerate(zip(decoded, frames)) if x != y), None)
+        raise ValueError(f"{path.stem} fixture changed at byte {mismatch}, "
+                         f"expected {len(frames)} bytes, decoded {len(decoded)}")
+    print(path.stem, "fixture verified byte-for-byte", len(decoded), flush=True)
     result = path.with_suffix(".json")
     subprocess.run([binary, "--analyze", path, "--interval", "0", "--full", "--json", result], check=True)
     report = json.loads(result.read_text(encoding="utf-8"))
