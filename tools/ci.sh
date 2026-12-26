@@ -1,22 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
-bash tools/build-ffmpeg.sh
+rustc -vV
+cargo tree --locked -i bindgen
+export CC=${CC:-cc}
+if [[ $RUNNER_OS == Windows ]]; then
+  export CC=gcc
+  rustc -vV | grep -q 'host: x86_64-pc-windows-gnu'
+  gcc -dumpmachine | grep -q 'x86_64-w64-mingw32'
+  clang --version
+  export LIBCLANG_PATH="$(cygpath -m /ucrt64/bin)"
+  export BINDGEN_EXTRA_CLANG_ARGS="--target=x86_64-w64-windows-gnu -isystem $(cygpath -m /ucrt64/include)"
+fi
+"$CC" --version
+if [[ ${MEDIA_CACHE_HIT:-false} != true ]]; then
+  bash tools/build-ffmpeg.sh
+fi
 export FFMPEG_DIR="$PWD/.build/ffmpeg"
 opts=(--release --locked --features static-ffmpeg)
 bin=target/release/hdr-lumex-2
 case "$RUNNER_OS" in
   Windows)
     export FFMPEG_DIR="$(cygpath -m "$FFMPEG_DIR")"
-    export LIBCLANG_PATH="$(cygpath -m /ucrt64/bin)"
     bin+=.exe ;;
   macOS)
-    # Avoid ffmpeg-sys-next 7.1.3's obsolete QTKit framework.
+    # Avoid ffmpeg-sys-next 8.1.0's obsolete QTKit framework.
     # Apple ld resolves -lav* from our archive-only prefix.
     opts=(--release --locked)
     export LIBCLANG_PATH="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib" ;;
 esac
 cargo build "${opts[@]}"
-cargo test "${opts[@]}"
+cargo test "${opts[@]}" -- --nocapture
 wc -c "$bin"
 case "$RUNNER_OS" in
   Windows) objdump -p "$bin" | grep 'DLL Name' > imports.txt ;;

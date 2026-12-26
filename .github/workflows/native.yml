@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2022]
+        os: [windows-2022, ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     steps:
@@ -37,11 +37,23 @@ jobs:
             mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-rust mingw-w64-ucrt-x86_64-libvpl
             mingw-w64-ucrt-x86_64-ffmpeg
+      - name: Cache pinned media libraries
+        id: media
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build/ffmpeg
+            .build/*.tar.xz
+          key: media-v1-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('tools/build-ffmpeg.sh') }}
       - name: Verify native executable on Linux or macOS
         if: runner.os != 'Windows'
         shell: bash
+        env:
+          MEDIA_CACHE_HIT: ${{ steps.media.outputs.cache-hit }}
         run: bash tools/ci.sh
       - name: Verify native executable in UCRT64
         if: runner.os == 'Windows'
         shell: msys2 {0}
+        env:
+          MEDIA_CACHE_HIT: ${{ steps.media.outputs.cache-hit }}
         run: bash tools/ci.sh
