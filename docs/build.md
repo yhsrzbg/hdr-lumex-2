@@ -4,7 +4,7 @@
 
 在干净的仓库目录执行。准备 Rust stable、Cargo、Python 3、libclang、Bash、C 编译器、GNU Make、Meson、Ninja、pkg-config、curl、tar、xz 和 x86 平台的 NASM。各平台的依赖安装命令见 [CI](../.github/workflows/native.yml)。测试环境另装含测试编码器的完整 FFmpeg，用来生成合成素材。应用本身直接调用库，无须 ffmpeg 或 ffprobe 程序。
 
-- Linux 使用 libva-dev 提供 VAAPI 和 DRM，另需图形开发包。运行环境仍需 libva 与 libva-drm 的动态库。无 GPU 驱动时可用 CPU。
+- Linux 使用 libva-dev 提供 VAAPI 和 DRM，另需图形开发包。运行环境仍需 libva 与 libva-drm 的动态库。X11 桌面还需 libxkbcommon-x11.so.0（Debian 和 Ubuntu 的 libxkbcommon-x11-0）、X11、Xrandr、Xcursor、Xi 及 OpenGL 驱动。其中部分库由窗口系统在运行时加载，ldd 不会全部列出。无 GPU 驱动时可用 CPU。
 - Windows 使用 MSYS2 UCRT64 的 GCC、Rust、Clang 和 libvpl。以下命令在 UCRT64 shell 内执行。部署时根据 `objdump -p` 的结果核对 oneVPL 和 MinGW 运行库等 DLL，验证干净系统能启动后再打包。
 - macOS 使用 Xcode 工具链和 VideoToolbox。ffmpeg-sys-next 8.1.0 的 static 功能会强制链接已移除的 QTKit，因此这里用只含静态库的前缀让 Apple 链接器查找归档。CI 以 `otool -L` 检查实际结果。FFmpeg 7.1.5 的此后端不含 AV1 硬解，使用 dav1d 回退。
 

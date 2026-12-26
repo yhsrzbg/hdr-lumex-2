@@ -4,7 +4,7 @@
 
 ## 复现步骤
 
-准备 Xvfb、xdotool、Mesa 的 GLX 软件驱动、Tesseract 英文模型、Python 3，以及带 10 位 libx264 的 FFmpeg 命令行工具。只有测试脚本生成视频时才调用 FFmpeg 命令行。以下命令在仓库根目录运行，截图输出路径必须尚不存在。
+准备 libxkbcommon-x11-0、Xvfb、xdotool、Mesa 的 GLX 软件驱动、Tesseract 英文模型、Python 3，以及带 10 位 libx264 的 FFmpeg 命令行工具。只有测试脚本生成视频时才调用 FFmpeg 命令行。以下命令在仓库根目录运行，截图输出路径必须尚不存在。
 
 ```sh
 work=$(mktemp -d)

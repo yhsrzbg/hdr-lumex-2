@@ -32,12 +32,12 @@ cargo build "${opts[@]}"
 cargo test "${opts[@]}" -- --nocapture
 wc -c "$bin"
 case "$RUNNER_OS" in
-  Windows) objdump -p "$bin" | grep 'DLL Name' > imports.txt ;;
-  macOS) otool -L "$bin" > imports.txt ;;
-  Linux) ldd "$bin" > imports.txt ;;
+  Windows) objdump -p "$bin" | grep 'DLL Name' > target/imports.txt ;;
+  macOS) otool -L "$bin" > target/imports.txt ;;
+  Linux) ldd "$bin" > target/imports.txt ;;
 esac
-cat imports.txt
-if grep -Ei '(avcodec|avformat|avutil|swscale|dav1d)[-0-9.]*\.(dll|so|dylib)' imports.txt; then
+cat target/imports.txt
+if grep -Ei '(avcodec|avformat|avutil|swscale|dav1d)[-0-9.]*\.(dll|so|dylib)' target/imports.txt; then
   echo 'Unexpected dynamic media dependency' >&2
   exit 1
 fi

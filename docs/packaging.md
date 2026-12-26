@@ -17,7 +17,7 @@ python3 tools/package.py "$bin"
 
 ## 产物和退出状态
 
-- `*-app.zip` 含原生可执行文件、LICENSE、NOTICE、README、媒体库与 ECharts 声明、Rust 包许可清单、可找到的许可文本和审计记录。Linux 仍需系统 libva 和 libva-drm 等库。macOS 为命令行可执行文件，尚未生成签名的 .app。
+- `*-app.zip` 含原生可执行文件、LICENSE、NOTICE、README、媒体库与 ECharts 声明、Rust 包许可清单、可找到的许可文本和审计记录。Linux 仍需系统 libva、libva-drm、图形驱动及窗口系统库。在 X11 下请安装 libxkbcommon-x11-0。macOS 为命令行可执行文件，尚未生成签名的 .app。
 - `*-source.zip` 含同一提交源码、Cargo.lock、版本化 vendor 目录、离线 Cargo 配置、媒体库原始压缩包及 `build-record/`。归档文件名包含平台、架构和提交前 12 位。
 - `audit.json` 记录完整提交、二进制 SHA-256、工具链、媒体源码摘要及运行库检查结果。`SHA256SUMS` 校验 ZIP 内容。应用 ZIP 会先解压，核对程序摘要，再从独立临时目录运行分析与导出。测试时程序的 PATH 不含开发工具，移除动态库搜索路径覆盖。只有退出码 0 可作为私有测试候选。退出码 2 表示运行依赖检查未通过，仅保留源码包、校验值及审计结果。其他错误应终止后续步骤。
 - 所有产物仅供内部核验。补充文本及证据见[依赖核查](licenses.md)。外部分发前检查 `crates_without_notice_files` 中缺少独立许可文件的包，依据锁定版本的上游源码补足适用许可、版权及声明。清单覆盖 Cargo 锁定依赖，包含面向其他平台和构建时使用的包。仍需核对内嵌资源、系统运行库、二进制再分发条件和源码是否完整。请保留两份 ZIP 与审计记录的对应关系。

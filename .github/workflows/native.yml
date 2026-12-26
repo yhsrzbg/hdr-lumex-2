@@ -22,7 +22,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libclang-dev nasm meson ninja-build pkg-config libva-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xdotool python3-xlib python3-pil tesseract-ocr-eng tesseract-ocr ffmpeg
+          sudo apt-get install -y build-essential libclang-dev nasm meson ninja-build pkg-config libva-dev libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xdotool python3-xlib python3-pil tesseract-ocr-eng tesseract-ocr ffmpeg
       - if: runner.os == 'macOS'
         run: brew install nasm meson ninja pkgconf ffmpeg
       - if: runner.os == 'Windows'
