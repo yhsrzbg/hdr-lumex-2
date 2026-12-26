@@ -1,0 +1,9 @@
+/target/
+/.build/
+/out/
+*.mp4
+*.mkv
+*.mov
+*.ts
+*.webm
+.DS_Store
