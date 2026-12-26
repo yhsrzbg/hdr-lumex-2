@@ -1,0 +1,29 @@
+[package]
+name = "hdr-lumex-2"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[features]
+default = ["gui"]
+gui = ["dep:eframe", "dep:egui_plot", "dep:rfd"]
+static-ffmpeg = ["ffmpeg-next/static"]
+
+[dependencies]
+anyhow = "1"
+ffmpeg-next = { version = "7.1", default-features = false, features = ["format", "software-scaling"] }
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+eframe = { version = "0.31", optional = true, default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+egui_plot = { version = "0.32", optional = true }
+rfd = { version = "0.15", optional = true }
+png = "0.17"
+font8x8 = "0.3"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true
