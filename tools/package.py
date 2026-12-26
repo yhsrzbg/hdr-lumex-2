@@ -1,0 +1,257 @@
+"""Stage a private application and matching source ZIP after CI verification."""
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+ARCHIVES = {
+    "FFMPEG_ARCHIVE": ("ffmpeg-7.1.5.tar.xz", "de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f"),
+    "DAV1D_ARCHIVE": ("dav1d-1.5.1.tar.xz", "401813f1f89fa8fd4295805aa5284d9aed9bc7fc1fdbe554af4292f64cbabe21"),
+    "NV_ARCHIVE": ("nv-codec-headers-12.1.14.0.tar.xz", "0ca1a0c85b149646fa6ce4d600584507fdccf5a23d58e668d8701e89cee0c3fb"),
+}
+NOTICE = re.compile(r"^(licen[cs]e|copying|copyright|notice|unlicense|licence|authors)([._-]|$)", re.I)
+MEDIA = re.compile(r"(avcodec|avformat|avutil|swscale|dav1d)[.0-9-]*\.(so|dylib|dll)", re.I)
+
+
+def run(*args, cwd=ROOT):
+    return subprocess.check_output(args, cwd=cwd, encoding="utf-8").strip()
+
+
+def sha(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode())
+
+
+def pack(folder, output):
+    with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+        for file in sorted(folder.rglob("*"), key=lambda p: p.as_posix()):
+            if file.is_symlink():
+                raise ValueError(f"Refusing symlink {file}")
+            if not file.is_file():
+                continue
+            info = ZipInfo(file.relative_to(folder).as_posix())  # Fixed 1980 epoch.
+            info.create_system = 3
+            mode = 0o755 if file.name in ("hdr-lumex-2", "hdr-lumex-2.exe") or file.suffix == ".sh" else 0o644
+            info.external_attr = (0o100000 | mode) << 16
+            info.compress_type = ZIP_DEFLATED
+            with file.open("rb") as src, archive.open(info, "w") as dst:
+                shutil.copyfileobj(src, dst)
+
+
+def sources(src, commit, system, audit):
+    data = subprocess.check_output(["git", "archive", "--format=tar", commit], cwd=ROOT)
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        for member in archive:
+            if member.isdir():
+                continue
+            if not member.isfile() or Path(member.name).is_absolute() or ".." in Path(member.name).parts:
+                raise ValueError(f"Unsupported Git entry {member.name}")
+            dest = src / member.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(archive.extractfile(member).read())
+
+    build = src / ".build"
+    build.mkdir()
+    audit["archives"] = {}
+    for var, (name, expected) in ARCHIVES.items():
+        if var == "NV_ARCHIVE" and system == "macos":
+            continue
+        file = Path(os.environ.get(var) or ROOT / ".build" / name)
+        shutil.copyfile(file, build / name)
+        if sha(build / name) != expected:
+            raise ValueError(f"Wrong checksum for {name}")
+        audit["archives"][name] = expected
+    config = subprocess.run(
+        ["cargo", "vendor", "--locked", "--versioned-dirs", "vendor"],
+        cwd=src, capture_output=True, encoding="utf-8",
+    )
+    if config.returncode:
+        raise RuntimeError(config.stderr[-3000:])
+    (src / ".cargo").mkdir(exist_ok=True)
+    (src / ".cargo/config.toml").write_bytes(config.stdout.encode())
+    return json.loads(run("cargo", "metadata", "--offline", "--locked", "--format-version=1", cwd=src))
+
+
+def notices(src, app, metadata, audit):
+    for name in ["LICENSE", "NOTICE", "README.md"]:
+        shutil.copyfile(src / name, app / name)
+    legal = app / "licenses"
+    legal.mkdir()
+    for name in ["echarts.LICENSE.txt", "echarts.NOTICE.txt"]:
+        shutil.copyfile(src / "assets" / name, legal / name)
+    prefix = ROOT / ".build/ffmpeg"
+    record = prefix / "share/ffmpeg-build"
+    for name in ["COPYING.LGPLv2.1", "LICENSE.md", "dav1d-COPYING"]:
+        shutil.copyfile(record / name, legal / name)
+    for name in ["config.h", "config_components.h", "config.mak"]:
+        shutil.copyfile(record / name, src / "build-record" / name)
+    if "nv-codec-headers-12.1.14.0.tar.xz" in audit["archives"]:
+        shutil.copytree(prefix / "include/ffnvcodec", legal / "ffnvcodec")
+    manual = src / "legal"
+    supplements = json.loads((manual / "coverage.json").read_text(encoding="utf-8"))
+    for path, item in supplements["texts"].items():
+        if sha(manual / path) != item["sha256"]:
+            raise ValueError(f"Modified supplemental license: {path}")
+    shutil.copytree(manual, legal / "supplemental")
+    crates = []
+    for package in sorted(metadata["packages"], key=lambda p: p["id"]):
+        if not package["source"]:
+            continue
+        folder = Path(package["manifest_path"]).parent
+        folder.relative_to(src / "vendor")
+        files = []
+        for file in sorted(folder.rglob("*")):
+            if not file.is_file():
+                continue
+            rel = file.relative_to(folder)
+            if NOTICE.match(file.name) or rel.as_posix() == package["license_file"] or rel.parts[0].lower() == "licenses":
+                dest = legal / "cargo" / folder.name / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(file, dest)
+                files.append(rel.as_posix())
+        key = f"{package['name']}-{package['version']}"
+        match = supplements["crates"].get(key)
+        if not files and match and match["status"] == "verified":
+            locked = json.loads((folder / ".cargo-checksum.json").read_text(encoding="utf-8"))
+            if locked["package"] != match["checksum"] or not match["files"]:
+                raise ValueError(f"Supplemental notice mismatch: {key}")
+            files = ["supplemental/" + path for path in match["files"]]
+        crates.append({**{k: package[k] for k in ("name", "version", "authors", "license", "repository")}, "files": files})
+    audit["crates_without_notice_files"] = [p["name"] + "-" + p["version"] for p in crates if not p["files"]]
+    write_json(legal / "inventory.json", {
+        "Cargo.lock (all platforms, including build dependencies)": crates,
+        "FFmpeg 7.1.5": "LGPL-2.1-or-later", "dav1d 1.5.1": "BSD-2-Clause",
+        "Apache ECharts": "Apache-2.0, see bundled NOTICE and LICENSE",
+        "HDR Lumex 2": "GPL-3.0-or-later, see LICENSE and NOTICE",
+        "media_sources": audit["archives"],
+    })
+
+
+def windows_runtime(exe, app, audit):
+    """Collect only recognized UCRT64 package files; never copy system DLLs."""
+    system = Path(os.environ["SystemRoot"]) / "System32"
+    ucrt = Path(run("cygpath", "-m", "/ucrt64/bin"))
+    queue, visited = [exe], set()
+    runtime = audit["runtime"] = {}
+    while queue:
+        names = re.findall(r"DLL Name:\s*(\S+)", run("objdump", "-p", queue.pop()), re.I)
+        if not names:
+            raise ValueError("No PE imports found")
+        for name in sorted(map(str.lower, names)):
+            if name in visited:
+                continue
+            visited.add(name)
+            if not re.fullmatch(r"[a-z0-9_.+-]+\.dll", name) or MEDIA.search(name):
+                audit["blocked"].append(name)
+                continue
+            file = ucrt / name
+            if name.startswith(("api-ms-win-", "ext-ms-win-")) or (not file.exists() and (system / name).is_file()):
+                runtime[name] = "Windows"
+                continue
+            try:
+                if not file.is_file():
+                    raise ValueError("missing from UCRT64")
+                queue.append(file)
+                owner = run("pacman", "-Qqo", "/ucrt64/bin/" + name)
+                if not re.fullmatch(r"mingw-w64-ucrt-x86_64-(libvpl|gcc-libs|libgcc|libstdc[+][+]|libwinpthread|winpthreads)", owner):
+                    raise ValueError(f"unreviewed owner {owner}")
+                entries = run("pacman", "-Qql", owner).splitlines()
+                docs = [p for p in entries if p.startswith("/ucrt64/share/licenses/") and not p.endswith("/")]
+                if not docs:
+                    raise ValueError(f"no license files for {owner}")
+                for doc in docs:
+                    dest = app / "licenses" / owner / doc.split("/licenses/")[1]
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(run("cygpath", "-m", doc), dest)
+                runtime[name] = {"package": run("pacman", "-Q", owner), "sha256": sha(file)}
+                shutil.copyfile(file, app / name)
+            except (ValueError, OSError, subprocess.CalledProcessError) as error:
+                audit["blocked"].append(f"{name}: {error}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    exe = parser.parse_args().binary.resolve(strict=True)
+    system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
+    arch = {"amd64": "x86_64", "aarch64": "arm64"}.get(platform.machine().lower(), platform.machine().lower())
+    commit = run("git", "rev-parse", "HEAD")
+    if run("git", "status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit("Dirty tracked files. Package only a verified checkout.")
+    if os.environ.get("GITHUB_SHA", commit) != commit:
+        raise SystemExit("GitHub checkout does not match GITHUB_SHA")
+    if exe.name != "hdr-lumex-2" + (".exe" if system == "windows" else ""):
+        raise SystemExit("Unexpected executable name")
+    out = ROOT / "out"
+    out.mkdir(exist_ok=True)
+    base = f"hdr-lumex-2-{system}-{arch}-{commit[:12]}"
+    if any(out.iterdir()):
+        raise SystemExit("Use an empty out/ directory to avoid mixing builds.")
+    with tempfile.TemporaryDirectory(dir=ROOT / ".build") as temp:
+        stage = Path(temp)
+        app, src = stage / "app", stage / "source"
+        app.mkdir()
+        src.mkdir()
+        shutil.copyfile(exe, app / exe.name)
+        audit = {"commit": commit, "host": system, "arch": arch, "binary_sha256": sha(app / exe.name),
+                 "blocked": [], "scope": "private CI only; redistribution requires review",
+                 "cargo": run("cargo", "--version"), "rustc": run("rustc", "-Vv")}
+        metadata = sources(src, commit, system, audit)
+        (src / "build-record").mkdir()
+        notices(src, app, metadata, audit)
+        if system == "windows":
+            windows_runtime(exe, app, audit)
+        else:
+            deps = run("ldd", exe) if system == "linux" else run("otool", "-L", exe)
+            if MEDIA.search(deps) or "not found" in deps:
+                audit["blocked"].append("Dynamic media or missing library")
+            audit["runtime"] = sorted(line.strip().split()[0] for line in deps.splitlines()[system == "macos":]
+                                      if line.strip())
+        write_json(app / "audit.json", audit)
+        write_json(src / "build-record/audit.json", audit)
+        files = []
+        for kind, folder in [("source", src), ("app", app)]:
+            if kind == "app" and audit["blocked"]:
+                continue
+            file = stage / f"{base}-{kind}.zip"
+            pack(folder, file)
+            files.append(file)
+        write_json(out / "audit.json", audit)
+        sums = []
+        for file in files:
+            sums.append(f"{sha(file)}  {file.name}\n")
+            file.replace(out / file.name)
+        (out / "SHA256SUMS").write_bytes("".join(sums).encode())
+        print("".join(sums), end="")
+        for file in files:
+            print(file.name, (out / file.name).stat().st_size, "bytes")
+        print("Outstanding crate notices:", audit["crates_without_notice_files"])
+        if system == "windows":
+            print("Runtime dependencies:", audit["runtime"])
+        if audit["blocked"]:
+            print("Application withheld:", audit["blocked"])
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
