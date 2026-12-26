@@ -1,0 +1,55 @@
+// FFMPEG_DIR bypasses pkg-config in ffmpeg-sys-next, so include the extra
+// dependencies of our archive-only build at the end of the link command.
+use std::{env, path::PathBuf, process::Command};
+
+fn main() {
+    println!("cargo:rerun-if-env-changed=FFMPEG_DIR");
+    println!("cargo:rerun-if-env-changed=PKG_CONFIG_PATH");
+    let Some(prefix) = env::var_os("FFMPEG_DIR") else {
+        return;
+    };
+    let lib = PathBuf::from(prefix).join("lib");
+    let dav1d = lib.join("libdav1d.a");
+    if !dav1d.exists() {
+        return;
+    }
+    println!("cargo:rerun-if-changed={}", lib.display());
+    println!("cargo:rustc-link-arg={}", dav1d.display());
+    match env::var("CARGO_CFG_TARGET_OS").unwrap().as_str() {
+        "linux" => {
+            let paths = Command::new("pkg-config")
+                .args(["--libs-only-L", "libva-drm", "libva"])
+                .output()
+                .expect("Install pkg-config");
+            assert!(paths.status.success(), "Install libva-dev");
+            for path in String::from_utf8(paths.stdout).unwrap().split_whitespace() {
+                println!("cargo:rustc-link-arg={path}");
+            }
+            for name in ["va-drm", "va", "atomic", "m", "dl", "pthread"] {
+                println!("cargo:rustc-link-arg=-l{name}");
+            }
+        }
+        "windows" => {
+            for name in [
+                "vpl", "ole32", "gdi32", "uuid", "dxgi", "d3d11", "bcrypt", "user32", "shell32",
+                "ws2_32", "secur32", "advapi32",
+            ] {
+                println!("cargo:rustc-link-arg=-l{name}");
+            }
+        }
+        "macos" => {
+            for name in [
+                "CoreFoundation",
+                "CoreMedia",
+                "CoreVideo",
+                "CoreServices",
+                "QuartzCore",
+                "VideoToolbox",
+            ] {
+                println!("cargo:rustc-link-lib=framework={name}");
+            }
+            println!("cargo:rustc-link-lib=iconv");
+        }
+        _ => (),
+    }
+}

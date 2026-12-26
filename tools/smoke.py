@@ -1,0 +1,74 @@
+"""Generate local fixtures, then exercise the same native analyzer as the GUI."""
+import json
+import os
+import struct
+import subprocess as sp
+import sys
+import tempfile
+from pathlib import Path
+
+app = Path(sys.argv[1]).resolve()
+with tempfile.TemporaryDirectory() as temp:
+    root = Path(temp)
+    os.chdir(root)
+
+    def fixture(dst, transfer="smpte2084", depth=10, primaries="bt2020"):
+        pixel = "yuv420p10le" if depth == 10 else "yuv420p"
+        opts = f"colorprim={primaries}:transfer={transfer}:colormatrix=bt2020nc"
+        sp.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+                f"testsrc2=size=322x182:rate=4:duration=4,format={pixel}",
+                "-c:v", "libx264", "-threads", "2", "-preset", "ultrafast",
+                "-color_range", "tv", "-colorspace", "bt2020nc",
+                "-color_primaries", primaries, "-color_trc", transfer,
+                "-x264-params", opts, dst], check=True)
+
+    def run(src, *args, reject=False):
+        out = Path("output.json")
+        out.unlink(missing_ok=True)
+        r = sp.run([app, "--analyze", src, *args, "--json", out], timeout=60)
+        if reject:
+            assert r.returncode != 0 and not out.exists(), src
+            return
+        r.check_returncode()
+        return json.loads(out.read_text(encoding="utf-8"))
+
+    src = "hdr.mp4"
+    fixture(src)
+    for ext in ("mkv", "mov", "ts"):
+        sp.run(["ffmpeg", "-nostdin", "-v", "error", "-i", src, "-c", "copy",
+                "remux." + ext], check=True)
+        remux = run("remux." + ext)
+        assert len(remux["results"]) == 4
+        assert remux["results"][0]["time"] == 0
+
+    report = run(src, "--html", "chart.html", "--png", "chart.png")
+    assert report["decoder"].startswith("cpu")
+    assert report["dimensions"] == [322, 182]
+    assert report["range"] == "limited"
+    assert [s["time"] for s in report["results"]] == [0, 1, 2, 3]
+    for s in report["results"]:
+        assert 0 < s["avg"] <= s["peak"] <= 10000.001
+        assert abs(sum(s[k] for k in ("r709", "rp3", "r2020")) - 1) < 1e-10
+    assert sum(report["stats"]["histogram"]) == 4
+    assert report["stats"]["max_fall"] == max(s["avg"] for s in report["results"])
+    html = Path("chart.html").read_text(encoding="utf-8")
+    assert "createHdrChart" in html and "__ANALYSIS_DATA__" not in html
+    assert struct.unpack(">II", Path("chart.png").read_bytes()[16:24]) == (1920, 1280)
+    assert len(run(src, "--interval", "0", "--full")["results"]) == 16
+    assert len(run(src, "--interval", "2")["results"]) == 2
+    gpu = run(src, "--gpu")
+    if gpu["decoder"].startswith("cpu"):
+        assert gpu["warnings"] and gpu["results"] == report["results"]
+    legacy = run(src, "--legacy")
+    assert legacy["stats"]["max_fall"] < report["stats"]["max_fall"] * 0.01
+    run(src, "--interval", "3", reject=True)
+    run(src, "--png", src, reject=True)
+    for filename, options in [
+        ("hlg.mp4", {"transfer": "arib-std-b67"}),
+        ("sdr.mp4", {"transfer": "bt709"}),
+        ("709.mp4", {"primaries": "bt709"}),
+        ("8bit.mp4", {"depth": 8}),
+    ]:
+        fixture(filename, **options)
+        run(filename, reject=True)
+    print("Smoke OK", report["ffmpeg"], report["decoder"], gpu["decoder"])
