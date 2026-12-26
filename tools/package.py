@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -188,6 +189,19 @@ def windows_runtime(exe, app, audit):
                 audit["blocked"].append(f"{name}: {error}")
 
 
+def check_app(archive, stage, exe_name, audit):
+    # Only extract our own freshly generated archive. Verify the files that
+    # will actually ship, then run analysis outside the build directory.
+    unpacked = stage / "test-app"
+    with ZipFile(archive) as package:
+        package.extractall(unpacked)
+    executable = unpacked / exe_name
+    if sha(executable) != audit["binary_sha256"]:
+        raise ValueError("Extracted binary hash mismatch")
+    executable.chmod(0o755)
+    subprocess.run([sys.executable, ROOT / "tools/smoke.py", executable, "--isolated"], check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -234,6 +248,8 @@ def main():
                 continue
             file = stage / f"{base}-{kind}.zip"
             pack(folder, file)
+            if kind == "app":
+                check_app(file, stage, exe.name, audit)
             files.append(file)
         write_json(out / "audit.json", audit)
         sums = []

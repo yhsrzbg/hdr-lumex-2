@@ -8,6 +8,14 @@ import tempfile
 from pathlib import Path
 
 app = Path(sys.argv[1]).resolve()
+environment = os.environ.copy()
+if "--isolated" in sys.argv:
+    # Keep the test driver environment intact for fixture generation. For
+    # the application, only packaged DLLs and OS system paths may resolve.
+    environment["PATH"] = str(Path(os.environ["SystemRoot"]) / "System32") if os.name == "nt" else "/no-cli"
+    for key in ("LD_LIBRARY_PATH", "LD_PRELOAD", "DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"):
+        environment.pop(key, None)
+    print("Testing extracted app without developer PATH or library overrides", flush=True)
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     os.chdir(root)
@@ -25,7 +33,7 @@ with tempfile.TemporaryDirectory() as temp:
     def run(src, *args, reject=False):
         out = Path("output.json")
         out.unlink(missing_ok=True)
-        r = sp.run([app, "--analyze", src, *args, "--json", out], timeout=60)
+        r = sp.run([app, "--analyze", src, *args, "--json", out], timeout=60, env=environment)
         if reject:
             assert r.returncode != 0 and not out.exists(), src
             return
@@ -57,6 +65,12 @@ with tempfile.TemporaryDirectory() as temp:
     assert len(run(src, "--interval", "0", "--full")["results"]) == 16
     assert len(run(src, "--interval", "2")["results"]) == 2
     gpu = run(src, "--gpu")
+    assert gpu["range"] == report["range"]
+    assert [s["time"] for s in gpu["results"]] == [0, 1, 2, 3]
+    print("H264 GPU request", gpu["decoder"], "max deltas", {
+        key: max(abs(a[key] - b[key]) for a, b in zip(gpu["results"], report["results"]))
+        for key in ("peak", "avg", "r709", "rp3", "r2020")
+    })
     if gpu["decoder"].startswith("cpu"):
         assert gpu["warnings"] and gpu["results"] == report["results"]
     legacy = run(src, "--legacy")

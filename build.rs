@@ -30,6 +30,14 @@ fn main() {
             }
         }
         "windows" => {
+            // Rust uses -nodefaultlibs and places its CRT archives before
+            // our late libdav1d.a argument. Rescan the UCRT64 support
+            // libraries here for dav1d's __mingw_vfprintf and its callees.
+            println!("cargo:rustc-link-arg=-Wl,--start-group");
+            for name in ["mingwex", "mingw32", "gcc", "ucrt", "kernel32"] {
+                println!("cargo:rustc-link-arg=-l{name}");
+            }
+            println!("cargo:rustc-link-arg=-Wl,--end-group");
             for name in [
                 "vpl", "ole32", "gdi32", "uuid", "dxgi", "d3d11", "bcrypt", "user32", "shell32",
                 "ws2_32", "secur32", "advapi32",

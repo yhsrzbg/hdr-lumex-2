@@ -1,0 +1,20 @@
+{
+  "os": "Linux",
+  "arch": "x86_64",
+  "samples": 172800,
+  "duration_s": 7200.0,
+  "decoder": "cpu / h264",
+  "ffmpeg": "7.1.5",
+  "size": [
+    96,
+    54
+  ],
+  "elapsed_s": 39.671,
+  "peak_rss_kib_observed": 125392,
+  "bytes": {
+    "two hours.mp4": 100305306,
+    "report.json": 36477342,
+    "report.html": 27612317,
+    "report.png": 241337
+  }
+}

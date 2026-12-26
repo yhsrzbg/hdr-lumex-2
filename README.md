@@ -34,6 +34,6 @@ MaxCLL、MaxFALL、平均值及 APL 来自采样画面。片源内已有黑边�
 
 `eframe`、`egui_plot` 提供原生界面。Rust 通过 `ffmpeg-next` 及其 FFI 直接调用 FFmpeg 库，用 Rayon 并行分析。产品运行时无需 Electron、Node、WebView、Tauri、ffmpeg 或 ffprobe 命令。JavaScript 仅用于导出的 HTML。构建与测试依赖见[构建说明](docs/build.md)。
 
-[迁移基线](docs/baseline.md) · [阶段验证与限制](docs/verification.md) · [三平台 CI](.github/workflows/native.yml)
+[迁移基线](docs/baseline.md) · [阶段验证与限制](docs/verification.md) · [测试包和离线重建](docs/packaging.md) · [许可核查](docs/licenses.md) · [三平台 CI](.github/workflows/native.yml)
 
 本项目独立于 [HDR Lumex v3.2.0](https://github.com/yhsrzbg/hdr-lumex/tree/v3.2.0) 开发。采用 [GPL-3.0-or-later](LICENSE)，保留[原作者及上游 MIT 声明](NOTICE)。离线报告使用原版模板及 Apache ECharts，附带 [ECharts 许可证](assets/echarts.LICENSE.txt) 和 [NOTICE](assets/echarts.NOTICE.txt)。分发前请核对对应源码和第三方许可清单。

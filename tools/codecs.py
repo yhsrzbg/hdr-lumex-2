@@ -15,6 +15,8 @@ with tempfile.TemporaryDirectory() as temp:
         ("libaom-av1", ["-cpu-used", "8"]),
         ("libvpx-vp9", ["-cpu-used", "8"]),
     ]:
+        if "--hevc-only" in sys.argv and codec != "libx265":
+            continue
         src = root / (codec + ".mkv")
         # Remove a frame without renumbering to create a visible timing gap.
         sp.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
@@ -31,3 +33,15 @@ with tempfile.TemporaryDirectory() as temp:
         assert times == [0, 0.25, 0.5, 1, 1.25, 1.5, 1.75]
         assert report["totalDuration"] == 2
         assert all(s["peak"] > 0 for s in report["results"])
+        if codec == "libx265":
+            other = root / "gpu.json"
+            sp.run([app, "--analyze", src, "--interval", "0", "--gpu", "--json", other], check=True)
+            gpu = json.loads(other.read_text(encoding="utf-8"))
+            assert [s["time"] for s in gpu["results"]] == times
+            assert gpu["range"] == report["range"]
+            if gpu["decoder"].startswith("cpu"):
+                assert gpu["warnings"] and gpu["results"] == report["results"]
+            print("HEVC GPU request", gpu["decoder"], "max deltas", {
+                key: max(abs(a[key] - b[key]) for a, b in zip(gpu["results"], report["results"]))
+                for key in ("peak", "avg", "r709", "rp3", "r2020")
+            }, flush=True)

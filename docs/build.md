@@ -34,7 +34,7 @@ python3 tools/smoke.py "$bin"
 
 ## 裁剪范围
 
-[构建脚本](../tools/build-ffmpeg.sh) 从空组件列表启用 avformat、avcodec、avutil、swscale。仅启用 file 协议，Matroska、MOV（含 MP4）、MPEG-TS 解封装和 H.264、HEVC、VP9、AV1 相关解码、解析及比特流过滤器。未启用音频解码器、编码器、复用器、网络、设备、命令行程序、avfilter 或 swresample。带音轨的容器仍可读取，可能记录缺少音频解码器的警告。Windows 启用 D3D11VA、QSV 和 NVDEC，Linux 启用 VAAPI 和 NVDEC。成功编译不代表实机硬解通过。CI 不发布软件包，Windows 15–30 MB 仅作下载体积目标。
+[构建脚本](../tools/build-ffmpeg.sh) 从空组件列表启用 avformat、avcodec、avutil、swscale。仅启用 file 协议，Matroska、MOV（含 MP4）、MPEG-TS 解封装和 H.264、HEVC、VP9、AV1 相关解码、解析及比特流过滤器。未启用音频解码器、编码器、复用器、网络、设备、命令行程序、avfilter 或 swresample。带音轨的容器仍可读取，可能记录缺少音频解码器的警告。Windows 启用 D3D11VA、QSV 和 NVDEC，Linux 启用 VAAPI 和 NVDEC。成功编译不代表实机硬解通过。私有仓库的非 PR 工作流保留 5 天测试产物。Windows 15–30 MB 仅作下载体积目标。
 
 ## 分发前检查
 
