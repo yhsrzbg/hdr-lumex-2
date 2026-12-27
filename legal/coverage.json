@@ -41,9 +41,7 @@
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "4fc083f1c6d6784577e38b0ee8dbd344481e2fd2",
       "status": "verified",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "block2-0.6.2": {
       "authors": [
@@ -66,9 +64,7 @@
       "revision": "b4167b582b2f75f9a1be75495c41b765344fd03c",
       "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
       "status": "partial",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "clipboard-win-5.5.1": {
       "authors": [
@@ -122,9 +118,7 @@
       "repository": "http://github.com/SSheldon/rust-dispatch",
       "revision": "82d6c7a5b75dc0c71c3f46f87bb6c16a476f7748",
       "status": "partial",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "dispatch2-0.3.1": {
       "authors": [
@@ -151,9 +145,7 @@
       "selected_license": "Apache-2.0",
       "standard_text": "texts/SPDX-Apache-2.0.txt",
       "status": "covered",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "ecolor-0.31.1": {
       "authors": [
@@ -194,7 +186,6 @@
       "status": "verified",
       "targets": [
         "linux",
-        "macos",
         "windows"
       ]
     },
@@ -255,7 +246,6 @@
       "status": "verified",
       "targets": [
         "linux",
-        "macos",
         "windows"
       ]
     },
@@ -700,9 +690,7 @@
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "4fc083f1c6d6784577e38b0ee8dbd344481e2fd2",
       "status": "verified",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-0.5.3": {
       "authors": [
@@ -719,9 +707,7 @@
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "5237cbf081d04ef75a1f6a207b4018e7c1ae7438",
       "status": "verified",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-0.6.5": {
       "authors": [
@@ -744,9 +730,7 @@
       "revision": "d7d2fa23ceaa5e6096c923b081040e5d81b3b9df",
       "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
       "status": "partial",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-app-kit-0.2.2": {
       "authors": [],
@@ -760,9 +744,7 @@
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "e282618be4c3a3b9542957e0c8540e9588472ce8",
       "status": "verified",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-app-kit-0.3.2": {
       "authors": [],
@@ -786,9 +768,7 @@
       "selected_license": "Apache-2.0",
       "standard_text": "texts/SPDX-Apache-2.0.txt",
       "status": "covered",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-cloud-kit-0.2.2": {
       "authors": [],
@@ -854,9 +834,7 @@
       "selected_license": "Apache-2.0",
       "standard_text": "texts/SPDX-Apache-2.0.txt",
       "status": "covered",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-core-graphics-0.3.2": {
       "authors": [],
@@ -880,9 +858,7 @@
       "selected_license": "Apache-2.0",
       "standard_text": "texts/SPDX-Apache-2.0.txt",
       "status": "covered",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-core-image-0.2.2": {
       "authors": [],
@@ -933,9 +909,7 @@
       "revision": "8d214f5477365ffcbcbb7de058c86ed9a518efb7",
       "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
       "status": "partial",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-foundation-0.2.2": {
       "authors": [],
@@ -949,9 +923,7 @@
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "e282618be4c3a3b9542957e0c8540e9588472ce8",
       "status": "verified",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-foundation-0.3.2": {
       "authors": [],
@@ -972,9 +944,7 @@
       "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
       "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
       "status": "partial",
-      "targets": [
-        "macos"
-      ]
+      "targets": []
     },
     "objc2-io-surface-0.3.2": {
       "authors": [],

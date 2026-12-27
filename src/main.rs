@@ -3,7 +3,7 @@
 mod color;
 mod decode;
 mod export;
-#[cfg(feature = "gui")]
+#[cfg(any(feature = "gui", all(target_os = "macos", feature = "apple-gui")))]
 mod gui;
 mod hardware;
 
@@ -69,9 +69,9 @@ fn main() -> Result<()> {
     }
     if arg.as_deref() != Some("--analyze".as_ref()) {
         ensure!(args.next().is_none(), "{USAGE}");
-        #[cfg(feature = "gui")]
+        #[cfg(any(feature = "gui", all(target_os = "macos", feature = "apple-gui")))]
         return gui::run(arg.map(PathBuf::from));
-        #[cfg(not(feature = "gui"))]
+        #[cfg(not(any(feature = "gui", all(target_os = "macos", feature = "apple-gui"))))]
         bail!("{USAGE}");
     }
     let path = PathBuf::from(args.next().context(USAGE)?);

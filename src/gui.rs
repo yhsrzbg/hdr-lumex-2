@@ -1,6 +1,13 @@
 use crate::{analyze, export, Options, Report};
-use eframe::egui::{self, vec2, Button, Color32, Frame, RichText, Stroke, Ui};
+#[cfg(not(target_os = "macos"))]
+use eframe::egui;
+#[cfg(target_os = "macos")]
+#[path = "mac.rs"]
+mod mac;
+use egui::{vec2, Button, Color32, Frame, RichText, Stroke, Ui};
 use egui_plot::{Bar, BarChart, Line, Plot, Points};
+#[cfg(target_os = "macos")]
+pub use mac::run;
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -19,6 +26,25 @@ const AMBER: Color32 = Color32::from_rgb(255, 193, 103);
 const BLUE: Color32 = Color32::from_rgb(110, 172, 255);
 const LILAC: Color32 = Color32::from_rgb(201, 153, 255);
 
+fn configure(ctx: &egui::Context, input: Option<PathBuf>) -> Lumex {
+    let mut visuals = egui::Visuals::dark();
+    visuals.panel_fill = BACK;
+    visuals.extreme_bg_color = BACK;
+    visuals.selection.bg_fill = Color32::from_rgb(23, 93, 94);
+    visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(39, 52, 72);
+    ctx.set_visuals(visuals);
+    ctx.style_mut(|style| {
+        style.spacing.item_spacing = vec2(8., 7.);
+        style.spacing.button_padding = vec2(10., 6.);
+    });
+    let mut app = Lumex::default();
+    if let Some(path) = input {
+        app.start(path);
+    }
+    app
+}
+
+#[cfg(not(target_os = "macos"))]
 pub fn run(input: Option<PathBuf>) -> anyhow::Result<()> {
     let native = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -31,20 +57,7 @@ pub fn run(input: Option<PathBuf>) -> anyhow::Result<()> {
         "HDR Lumex 2",
         native,
         Box::new(move |cc| {
-            let mut visuals = egui::Visuals::dark();
-            visuals.panel_fill = BACK;
-            visuals.extreme_bg_color = BACK;
-            visuals.selection.bg_fill = Color32::from_rgb(23, 93, 94);
-            visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(39, 52, 72);
-            cc.egui_ctx.set_visuals(visuals);
-            cc.egui_ctx.style_mut(|style| {
-                style.spacing.item_spacing = vec2(8., 7.);
-                style.spacing.button_padding = vec2(10., 6.);
-            });
-            let mut app = Lumex::default();
-            if let Some(path) = input {
-                app.start(path);
-            }
+            let app = configure(&cc.egui_ctx, input);
             Ok(Box::new(app))
         }),
     )
@@ -152,11 +165,14 @@ impl Lumex {
     }
 
     fn open(&mut self) {
-        if let Some(path) = rfd::FileDialog::new()
+        #[cfg(target_os = "macos")]
+        let selected = mac::dialog(None);
+        #[cfg(not(target_os = "macos"))]
+        let selected = rfd::FileDialog::new()
             .add_filter("Video", &["mkv", "mp4", "mov", "ts", "m2ts", "webm", "m4v"])
             .add_filter("All files", &["*"])
-            .pick_file()
-        {
+            .pick_file();
+        if let Some(path) = selected {
             self.start(path);
         }
     }
@@ -167,11 +183,14 @@ impl Lumex {
             .file_stem()
             .unwrap_or_default()
             .to_string_lossy();
-        let Some(mut path) = rfd::FileDialog::new()
+        #[cfg(target_os = "macos")]
+        let selected = mac::dialog(Some(format!("{stem}-lumex.{ext}")));
+        #[cfg(not(target_os = "macos"))]
+        let selected = rfd::FileDialog::new()
             .add_filter(ext.to_uppercase(), &[ext])
             .set_file_name(format!("{stem}-lumex.{ext}"))
-            .save_file()
-        else {
+            .save_file();
+        let Some(mut path) = selected else {
             return;
         };
         if path.extension().is_none() {
@@ -249,8 +268,14 @@ impl Lumex {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 impl eframe::App for Lumex {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.draw(ctx);
+    }
+}
+impl Lumex {
+    fn draw(&mut self, ctx: &egui::Context) {
         self.poll();
         if self.job.is_none() {
             if let Some(path) =

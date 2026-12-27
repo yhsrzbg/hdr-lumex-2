@@ -42,6 +42,14 @@ with tempfile.TemporaryDirectory() as temp:
 
     src = "hdr.mp4"
     fixture(src)
+    if sys.platform == "darwin" and "--isolated" in sys.argv:
+        proc = sp.run([app, root / src], cwd=root, timeout=50, text=True, stderr=sp.PIPE,
+                      env=dict(environment, HDR_LUMEX_MAC_SMOKE="1"))
+        print(proc.stderr, flush=True)
+        proc.check_returncode()
+        for marker in ("MAC_DASHBOARD_OK", "MAC_SMOKE_RENDER_OK"):
+            if marker not in proc.stderr:
+                raise RuntimeError("Missing GUI verification: " + marker)
     for ext in ("mkv", "mov", "ts"):
         sp.run(["ffmpeg", "-nostdin", "-v", "error", "-i", src, "-c", "copy",
                 "remux." + ext], cwd=root, check=True)
