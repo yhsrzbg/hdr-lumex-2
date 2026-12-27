@@ -76,6 +76,9 @@ jobs:
       - name: Exercise the Linux desktop entry point
         if: runner.os == 'Linux'
         run: /usr/bin/python3 tools/gui-smoke.py target/release/hdr-lumex-2 "$RUNNER_TEMP/gui-test"
+      - name: Cache complete Cargo lock for source registry
+        if: runner.os == 'Linux' && github.event_name != 'pull_request' && github.event.repository.private
+        run: cargo fetch --locked
       - name: Stage verified app and corresponding source
         if: runner.os != 'Windows' && github.event_name != 'pull_request' && github.event.repository.private
         run: python3 tools/package.py target/release/hdr-lumex-2
@@ -87,6 +90,7 @@ jobs:
           # Windows here, after compilation, keeping UCRT64 tools first.
           export PATH="$PATH:$(cygpath -u "$NATIVE_GIT_BIN")"
           git --version
+          cargo fetch --locked
           /ucrt64/bin/python3 tools/package.py target/release/hdr-lumex-2.exe
       - name: Check supplemental license evidence offline
         if: runner.os == 'Linux' && github.event_name != 'pull_request' && github.event.repository.private

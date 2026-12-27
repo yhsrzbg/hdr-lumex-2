@@ -1,6 +1,6 @@
 # 私有 CI 打包与复核
 
-仅在受信的云端构建目录内执行。先按照 [构建说明](build.md) 或 `bash tools/ci.sh` 构建并完成测试。使用同一提交、同一工作区和刚验证过的二进制。打包器不上传、不签名、不创建 Release，也不下载驱动程序。需要 Python 3.9 以上、Git、Cargo、用于生成测试图的 FFmpeg CLI 和对应系统的依赖检查工具，首次收集完整 Cargo.lock 可能需要联网。请预留至少 2 GiB 临时空间。
+仅在受信的云端构建目录内执行。先按照 [构建说明](build.md) 或 `bash tools/ci.sh` 构建并完成测试。使用同一提交、同一工作区和刚验证过的二进制。打包器不上传、不签名、不创建 Release，也不下载驱动程序。需要 Python 3.11 以上、Git、Cargo、用于生成测试图的 FFmpeg CLI 和对应系统的依赖检查工具，打包前需缓存完整 Cargo.lock 依赖及索引。请预留至少 2 GiB 临时空间。
 
 ```bash
 bin=target/release/hdr-lumex-2
@@ -13,18 +13,18 @@ python3 tools/package.py "$bin"
 
 ## 下载私有测试包
 
-在 GitHub Actions 的 Native builds 中选取成功作业对应的提交。从 Artifacts 下载相应系统与架构的 app 和 source 两份归档。两份共享提交标识、审计记录与校验单。解压外层 ZIP 后将内层 ZIP 放在同一目录，用 SHA256SUMS 核验。Windows 可在 PowerShell 执行 `Get-FileHash *.zip -Algorithm SHA256` 对照。再将 app.zip 解压到单独目录，保留 DLL 和许可目录。Windows 启动 hdr-lumex-2.exe，macOS 和 Linux 运行 hdr-lumex-2。源码包用于重建和许可复核，不是运行时依赖。测试产物保留 5 天，过期可在私有仓库中重新运行同一提交的工作流。仓库转为公开后该上传步骤不再启用。
+在 GitHub Actions 的 Native builds 中选取成功作业对应的提交。从 Artifacts 下载相应系统与架构的 app 和 source 两份归档。两份共享提交标识、审计记录与校验单。解压外层 ZIP 后将内层 ZIP 放在同一目录，用 SHA256SUMS 核验。Windows 可在 PowerShell 执行 `Get-FileHash *.zip -Algorithm SHA256` 对照。再将 app.zip 解压到单独目录，保留 DLL 和许可目录。Windows 启动 hdr-lumex-2.exe，macOS 和 Linux 运行 hdr-lumex-2。源码包含完整 Cargo.lock、目标依赖的上游 .crate 文件和完整离线索引，以及 FFmpeg、dav1d 和 nv-codec-headers 源码。Windows source 还含 libvpl、GCC 和 winpthreads 对应的 MSYS2 源码包及签名。测试产物保留 5 天，过期可在私有仓库中重新运行同一提交的工作流。仓库转为公开后该上传步骤不再启用。
 
 ## 产物和退出状态
 
 - `*-app.zip` 含原生可执行文件、LICENSE、NOTICE、README、媒体库与 ECharts 声明、Rust 包许可清单、可找到的许可文本和审计记录。Linux 仍需系统 libva、libva-drm、图形驱动及窗口系统库。在 X11 下请安装 libxkbcommon-x11-0。macOS 为命令行可执行文件，尚未生成签名的 .app。
-- `*-source.zip` 含同一提交源码、Cargo.lock、版本化 vendor 目录、离线 Cargo 配置、媒体库原始压缩包及 `build-record/`。归档文件名包含平台、架构和提交前 12 位。
+- `*-source.zip` 含同一提交源码、Cargo.lock、目标 Cargo 依赖和离线索引、媒体库源归档及 `build-record/`。归档文件名包含平台、架构和提交前 12 位。
 - `audit.json` 记录完整提交、二进制 SHA-256、工具链、媒体源码摘要及运行库检查结果。`SHA256SUMS` 校验 ZIP 内容。应用 ZIP 会先解压，核对程序摘要，再从独立临时目录运行分析与导出。测试时程序的 PATH 不含开发工具，移除动态库搜索路径覆盖。只有退出码 0 可作为私有测试候选。退出码 2 表示运行依赖检查未通过，仅保留源码包、校验值及审计结果。其他错误应终止后续步骤。
-- 所有产物仅供内部核验。补充文本及证据见[依赖核查](licenses.md)。外部分发前检查 `crates_without_notice_files` 中缺少独立许可文件的包，依据锁定版本的上游源码补足适用许可、版权及声明。清单覆盖 Cargo 锁定依赖，包含面向其他平台和构建时使用的包。仍需核对内嵌资源、系统运行库、二进制再分发条件和源码是否完整。请保留两份 ZIP 与审计记录的对应关系。
+- 所有产物仅供内部核验。补充文本及证据见[依赖核查](licenses.md)。审计清单只含当前目标依赖。`resolution-only` 表示锁文件解析需要此 crate，当前目标编译图未直接使用。仍需核对内嵌资源、系统运行库、二进制再分发条件和源码是否完整。请保留两份 ZIP 与审计记录的对应关系。
 
 ## 离线重建
 
-校验后将源码包解压到空目录，保留 `.build/` 和 `.cargo/`。预先准备 [平台工具链和系统开发库](build.md)，在解压根目录执行下列命令。生成测试素材仍需要测试专用 FFmpeg CLI。
+校验后将源码包解压到空目录。预先准备 [平台工具链和系统开发库](build.md)，在解压根目录执行下列命令。生成测试素材仍需要测试专用 FFmpeg CLI。Cargo 会读取 `.cargo/config.toml` 中的本地 crate registry，不从网络下载 Rust crate。
 
 ```bash
 export CARGO_NET_OFFLINE=true
@@ -34,11 +34,10 @@ case "$(uname -s)" in
   Darwin*) export RUNNER_OS=macOS ;;
   MINGW*|MSYS*) export RUNNER_OS=Windows ;;
 esac
-cargo metadata --locked --offline --format-version=1 > /dev/null
 bash tools/ci.sh
 ```
 
-构建脚本会复用 `.build/` 中已校验的 FFmpeg 7.1.5 和 dav1d 1.5.1 源码。Windows 和 Linux 还包含 nv-codec-headers 12.1.14.0。自定义原始归档路径时，打包和构建必须设置相同的三个环境变量。源码包使用固定名称保存这些文件。更新媒体库时同步核对打包器和构建脚本中的版本与 SHA-256。需要替换库重新链接时，先解压源码，按需修改并重新压缩，更新构建脚本中的对应摘要，在新目录重新构建并记录修改。
+构建脚本会从源码包的 `.build/` 复用 FFmpeg 7.1.5 和 dav1d 1.5.1 源码。Windows 和 Linux 还包含 nv-codec-headers 12.1.14.0。源码 ZIP 在 Linux 上的完整离线重建仍在复核中。需要替换库重新链接时，先解压源码，按需修改并重新压缩，更新构建脚本中的对应摘要，在新目录重新构建并记录修改。
 
 ## Windows 和可复现性边界
 

@@ -4,29 +4,40 @@
 
 ## 核查范围和结果
 
-按打包器的文件名规则，Cargo.lock 中 397 个外部依赖有 59 个未找到独立许可或声明文件。对这 59 项，46 项已核对原文，11 项仅能确认部分证据，2 项仍无对应原文。其余 338 项仅经过文件存在性检查，未逐一审核内容。
+Cargo.lock 共锁定 397 个外部 crate。原文件名规则识别出 59 个缺项，复核后增至 62 个。两个版本的 objc2-foundation 所含 `src/copying.rs` 是 Rust 源码，wgpu-hal 24.0.4 的两份 LICENSE 文件仅含相对路径。已为这三项补查各自的上游提交。其余 335 项仅经过文件存在性筛查，未逐一审核内容。
 
-| Cargo 普通依赖范围 | 已核对原文 | 部分证据 | 缺失 |
+| Cargo 普通依赖范围 | 对应版本原文 verified | 声明及标准正文 covered | 版权待核实 partial |
 | --- | ---: | ---: | ---: |
 | x86_64 Linux | 10 | 1 | 0 |
-| Apple Silicon macOS | 14 | 9 | 0 |
+| Apple Silicon macOS | 15 | 5 | 5 |
 | x86_64 Windows GNU | 12 | 1 | 0 |
-| 三个目标去重 | 16 | 9 | 0 |
-| 全部缺项，含其他目标和构建依赖 | 46 | 11 | 2 |
+| 三个目标去重 | 17 | 5 | 5 |
+| 全部补查项，含其他目标和构建依赖 | 48 | 7 | 7 |
 
-以 `cargo tree --locked --offline --edges normal --target <triple>` 遍历默认功能的依赖图。各平台可能共享相同依赖，实际被链接器保留的代码还受功能选择、条件编译和优化影响。未计入桌面普通依赖的项目仍会随完整 vendor 源码分发。
+按 `cargo tree --locked --offline --edges normal --target <triple>` 遍历默认功能。实际分发范围须另查各平台的应用包和源码包清单，普通依赖图无法反映构建依赖或链接器优化。保留所有目标的证据，方便复查。上表只说明许可材料覆盖情况，任何一列都不代表法律意见或发布批准。
 
-## 来源和复核
+## 如何复查
 
-在已缓存全部锁定依赖的仓库或已解压的源码包根目录运行 `python3 legal/check.py`，需要 Python 3.11 及 Cargo。脚本离线核对缺项集合、锁定摘要、crate 许可声明、可用的上游提交、补充文本摘要、Git blob 标识、字体及三平台依赖图。出现不匹配时退出失败。核对已记录的缺项通过时仍会输出待审清单。
+在**完整仓库**根目录运行 `cargo fetch --locked` 缓存全部目标，再用 Python 3.11 或更新版运行 `python3 legal/check.py`。该脚本需要全部依赖，单平台源码包不适用。脚本离线复核 Cargo.lock、元数据、版本与源目录、文本摘要、Git blob 标识、四份字体及三平台依赖图。不一致即失败，已知的 partial 会单独列出。通过检查表示现有记录一致。
 
-[coverage.json](../legal/coverage.json) 的 `crates` 按名称和版本索引，`files` 指向相对 legal 目录的材料。`texts` 记录 SHA-256、上游固定提交 URL 和 Git blob 标识，或本地 crate 文件以及引用行号。字节一致的文本共享一份副本，多处来源全部保留。可按 URL 重新取回上游文本并复核摘要。离线检查依赖已记录的上游标识，不重新访问远端。
+[coverage.json](../legal/coverage.json) 的 `crates` 按名称和版本索引。`files` 列出声明或正文，`reference_only` 列出仅供参考的材料。`texts` 记录 SHA-256、上游固定提交 URL 和 Git blob 标识，或 crate 文件及引用行号。相同字节的文本共享一份副本。可按 URL 取回上游文本复核，离线检查不重新查询远端。
 
-- `verified` 表示找到、核对并保留了对应版本的许可文本。egui 和 eframe 0.31.1 使用 [egui 仓库的指定提交](https://github.com/emilk/egui/tree/1669e52a7ccfc3489c1b0999b9ed48894a0b3887)，egui_plot 0.32.1 使用[单独仓库的指定提交](https://github.com/emilk/egui_plot/tree/46b496cd40248cd7fd62420a95ffdb2b4ec7795c)。均保留原始 MIT 和 Apache-2.0 文本。
-- 两个 winapi 导入库 0.4.0 缺少 .cargo_vcs_info.json。核查时逐一比对[上游提交 9497609](https://github.com/retep998/winapi-rs/tree/9497609ef44cc9bcd16cd2411c0ee6ccaf5483aa) 对应架构目录，x86_64 的 1,419 个文件和 i686 的 1,390 个文件全部匹配。排除 Cargo 生成的 .cargo-ok 和 Cargo.toml，将 Cargo.toml.orig 对应上游 Cargo.toml。保留原始许可及两个源文件的版权头。此比对仅针对导入库 crate，运行时 DLL 需单独审核。
-- `partial` 表示仅有声明或上游说明。所有目标使用的 [ffmpeg-sys-next 8.1.0](https://github.com/zmwangx/rust-ffmpeg-sys/tree/6ab3d0d81e50c2c4039824b21829c4300cea24d7) 的 Cargo.toml.orig 声明 WTFPL。该提交根目录和 crate 内未找到独立文本。已保存原始清单，另列同版本 ffmpeg-next 提供的 WTFPL 文本供比对，未把后者当作前者提供的原文。
-- macOS 的 dispatch 0.2.0 仅有 MIT 声明。block2 0.6.2、dispatch2 0.3.1、objc2 0.6.5、objc2-encode 4.1.0、objc2-app-kit、objc2-core-foundation 和 objc2-core-graphics 0.3.2 对应的 [上游说明](../legal/texts/objc2-LICENSE.md.txt) 涉及 Apple SDK，并未附齐独立许可原文。另有非桌面普通依赖 objc2-io-surface 0.3.2 同样待核对，以及 hexf-parse 0.2.1 仅有 CC0-1.0 声明。
-- `missing` 涵盖 block 0.1.6 和 malloc_buf 0.0.6，两者缺少可核对的提交记录与独立文本。未使用其他库的版权人信息代填。
+## 版本原文与标准正文
+
+- `verified` 只表示核对并保留了对应版本的许可正文，双许可项目至少有一个完整选项。例如 [egui 和 eframe 0.31.1](https://github.com/emilk/egui/tree/1669e52a7ccfc3489c1b0999b9ed48894a0b3887)、[egui_plot 0.32.1](https://github.com/emilk/egui_plot/tree/46b496cd40248cd7fd62420a95ffdb2b4ec7795c) 和 [wgpu-hal 24.0.4](https://github.com/gfx-rs/wgpu/tree/993fc39b07e8a4418a15043265298d7bc016d059) 均保留了仓库根目录的 MIT 和 Apache-2.0 文件。gpu-alloc 和 gpu-descriptor 系列的 Apache 文件只有简短声明，使用其完整 MIT 选项。
+- 两个 winapi 导入库 0.4.0 缺少 .cargo_vcs_info.json。此前逐一比对[上游提交 9497609](https://github.com/retep998/winapi-rs/tree/9497609ef44cc9bcd16cd2411c0ee6ccaf5483aa) 对应架构目录，x86_64 的 1,419 个文件和 i686 的 1,390 个文件全部匹配。排除 Cargo 生成的 .cargo-ok 和 Cargo.toml，将 Cargo.toml.orig 对应上游 Cargo.toml。保留原始许可及两个源文件的版权头。离线检查不重复这次远端比对。运行时 DLL 需单独审核。
+- `covered` 表示对应版本明确声明了选用的许可证，另附 [SPDX License List 3.29.0](https://github.com/spdx/license-list-data/tree/31ba1a50e5397e00a304dbadc76531740e89ee48/text) 的未修改正文。`selected_license` 与 `standard_text` 给出选项和文件。正文来自 SPDX，未标为该 crate 随附文件。
+- 所有目标的 [ffmpeg-sys-next 8.1.0 清单](../legal/texts/ffmpeg-sys-next-8.1.0-manifest.txt) 声明 WTFPL，随附 [WTFPL v2](../legal/texts/SPDX-WTFPL.txt)。Sam Hocevar 的署名属于许可证文本。ffmpeg-next 自带的文件单独保留供比对。hexf-parse 0.2.1 同样保留 [清单](../legal/texts/hexf-parse-0.2.1-manifest.txt) 和 [CC0-1.0](../legal/texts/SPDX-CC0-1.0.txt)。
+- dispatch2 0.3.1 及 objc2-app-kit、objc2-core-foundation、objc2-core-graphics、objc2-io-surface 0.3.2 的清单和[上游说明](../legal/texts/objc2-LICENSE.md.txt) 允许 Zlib、Apache-2.0、MIT 三选一。这五项选用 [Apache-2.0](../legal/texts/SPDX-Apache-2.0.txt)，另保留上游后续补充的三种文本。此选择不适用于仅声明 MIT 的 crate。
+
+## 待核实的版权和 SDK 边界
+
+`partial` 七项均已找到对应版本的 MIT 声明。仍需核实应随这些版本分发的完整版权与许可通知。[SPDX MIT 模板](../legal/texts/SPDX-MIT.txt) 保留原占位符，仅供比对。没有依据作者字段补写版权人或年份。
+
+- macOS 普通依赖 [dispatch 0.2.0](../legal/texts/dispatch-0.2.0-manifest.txt) 的[原始提交](https://github.com/SSheldon/rust-dispatch/tree/82d6c7a5b75dc0c71c3f46f87bb6c16a476f7748) 未找到独立正文。[上游问题 #18](https://github.com/SSheldon/rust-dispatch/issues/18) 记录了这个缺口。
+- macOS 另有 block2 0.6.2、objc2 0.6.5、objc2-encode 4.1.0 和 objc2-foundation 0.3.2 仅声明 MIT。保留[早期 Steven Sheldon 署名原文](../legal/texts/objc2-LICENSE.txt.txt)和[后续补入的 Mads Marquart 署名文本](https://github.com/madsmtm/objc2/commit/ee9a7ada2131f5944b8750428e265c15632f2a19)。维护者[确认旧版按各自的 license 字段授权](https://github.com/madsmtm/objc2/issues/826#issuecomment-6103078978)，[未确认后附版权信息是否完整](https://github.com/madsmtm/objc2/issues/826#issuecomment-6107377999)。两份材料均仅作历史参考。
+- 其他目标的 [block 0.1.6](https://github.com/SSheldon/rust-block/tree/47178790cfc9d4a8b092051d8b413b78bd31254a) 四个发布文件全部匹配版本标签。[malloc_buf 0.0.6 标签](https://github.com/SSheldon/malloc_buf/tree/a7811e5f4c6f9685dd57ad9bfe34e9bf6b0ba4f9) 的清单少一条排除 .gitignore 的配置，两个发布文件均匹配[紧随标签的提交](https://github.com/SSheldon/malloc_buf/commit/230861bf873ec72a644ae5a1b39fdf0b3a1ce654)。离线检查逐文件核对已记录的 Git blob。保留 [malloc_buf 后补的 2020 年许可](../legal/texts/malloc_buf-later-LICENSE.txt)，尚不能确认它覆盖 2015 年的发布包。
+- **独立的 macOS 审查项**。objc2 [上游说明的 Apple SDKs 一节](../legal/texts/objc2-LICENSE.md.txt) 明确提出 SDK 衍生绑定的再分发问题。发布前须按实际使用的 Xcode 版本和 [Apple 条款](https://www.apple.com/legal/sla/docs/xcode.pdf) 核对生成的绑定、源码包及链接边界。此项涉及不同版本和许可选项，不能由 Rust 许可正文推定。
 
 ## 四个随程序嵌入的字体
 

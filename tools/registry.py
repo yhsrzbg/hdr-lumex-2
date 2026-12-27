@@ -47,7 +47,7 @@ def stage(src, audit):
         packages = json.loads(cargo(src, "metadata", "--format-version=1",
                                     "--filter-platform", target, "--offline", env=env))
         return {p["name"] + "-" + p["version"] for p in packages["packages"] if p["source"]}
-    selected = resolved()
+    selected = set(locked)
     if not compile_set <= selected:
         raise ValueError(f"Missing build dependencies: {compile_set - selected}")
     if not selected or not selected <= locked.keys():
