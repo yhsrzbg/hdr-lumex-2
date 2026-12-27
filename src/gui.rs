@@ -20,8 +20,11 @@ const BLUE: Color32 = Color32::from_rgb(110, 172, 255);
 const LILAC: Color32 = Color32::from_rgb(201, 153, 255);
 
 pub fn run(input: Option<PathBuf>) -> anyhow::Result<()> {
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon-128.png"))?;
     let native = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
+            .with_icon(icon)
+            .with_app_id("hdr-lumex-2")
             .with_inner_size([1200., 860.])
             .with_min_inner_size([800., 560.])
             .with_drag_and_drop(true),

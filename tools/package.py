@@ -298,6 +298,14 @@ def main():
         metadata = sources(src, commit, system, audit)
         (src / "build-record").mkdir()
         notices(src, app, metadata, audit)
+        if system == "linux":
+            for source, dest in [
+                ("assets/icon.png", "share/icons/hicolor/512x512/apps/hdr-lumex-2.png"),
+                ("assets/hdr-lumex-2.desktop", "share/applications/hdr-lumex-2.desktop"),
+                ("docs/linux-desktop.md", "LINUX.md"),
+            ]:
+                (app / dest).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src / source, app / dest)
         if audit["unresolved_notices"]:
             audit["blocked"].append("Target Cargo packages have unresolved license notices")
         if system == "macos":

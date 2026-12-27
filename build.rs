@@ -2,7 +2,41 @@
 // dependencies of our archive-only build at the end of the link command.
 use std::{env, path::PathBuf, process::Command};
 
+fn windows_icon() {
+    println!("cargo:rerun-if-changed=assets/icon.rc");
+    println!("cargo:rerun-if-changed=assets/icon.ico");
+    println!("cargo:rerun-if-env-changed=WINDRES");
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let msvc = env::var("CARGO_CFG_TARGET_ENV").unwrap() == "msvc";
+    let resource = out.join(if msvc { "icon.res" } else { "icon.o" });
+    let status = if msvc {
+        Command::new("rc.exe")
+            .args(["/nologo", "/fo"])
+            .arg(&resource)
+            .arg("assets/icon.rc")
+            .status()
+    } else {
+        Command::new(env::var_os("WINDRES").unwrap_or_else(|| "windres".into()))
+            .args(["-i", "assets/icon.rc", "-O", "coff", "-o"])
+            .arg(&resource)
+            .status()
+    };
+    assert!(
+        status
+            .expect("Install windres or the Windows SDK resource compiler")
+            .success(),
+        "Windows icon compilation failed"
+    );
+    println!(
+        "cargo:rustc-link-arg-bin=hdr-lumex-2={}",
+        resource.display()
+    );
+}
+
 fn main() {
+    if env::var("CARGO_CFG_TARGET_OS").unwrap() == "windows" {
+        windows_icon();
+    }
     println!("cargo:rerun-if-env-changed=FFMPEG_DIR");
     println!("cargo:rerun-if-env-changed=PKG_CONFIG_PATH");
     let Some(prefix) = env::var_os("FFMPEG_DIR") else {

@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      verify_packages:
+        description: Check Windows and Linux packages without publishing
+        type: boolean
+        default: false
       upload_review_candidates:
         description: Upload Windows and Linux candidates to the v0.1.0 draft Release
         type: boolean
@@ -20,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-24.04, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.verify_packages && '["windows-2022","ubuntu-24.04"]' || '["windows-2022","ubuntu-24.04","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     steps:
@@ -30,7 +34,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libclang-dev nasm meson ninja-build pkg-config libva-dev libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xdotool python3-xlib python3-pil tesseract-ocr-eng tesseract-ocr ffmpeg
+          sudo apt-get install -y desktop-file-utils build-essential libclang-dev nasm meson ninja-build pkg-config libva-dev libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xdotool python3-xlib python3-pil tesseract-ocr-eng tesseract-ocr ffmpeg
       - if: runner.os == 'macOS'
         run: brew install nasm meson ninja pkgconf ffmpeg
       - name: Locate the Git client used by checkout
@@ -84,14 +88,18 @@ jobs:
       - name: Exercise the Linux desktop entry point
         if: runner.os == 'Linux'
         run: /usr/bin/python3 tools/gui-smoke.py target/release/hdr-lumex-2 "$RUNNER_TEMP/gui-test"
+      - name: Inspect embedded Windows icon group and shell extraction
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: /ucrt64/bin/python3 tools/check-icons.py --pe
       - name: Cache target Cargo graph for source registry
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && !github.event.repository.private
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages) && !github.event.repository.private
         run: cargo fetch --locked
       - name: Stage verified app and corresponding source
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && !github.event.repository.private
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages) && !github.event.repository.private
         run: python3 tools/package.py target/release/hdr-lumex-2
       - name: Stage verified app and corresponding source in UCRT64
-        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && !github.event.repository.private
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages) && !github.event.repository.private
         shell: msys2 {0}
         run: |
           # MSYS2 deliberately starts with an isolated PATH. Add only Git for
@@ -101,8 +109,17 @@ jobs:
           cargo fetch --locked
           /ucrt64/bin/python3 tools/package.py target/release/hdr-lumex-2.exe
       - name: Check supplemental license evidence offline
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && !github.event.repository.private
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages) && !github.event.repository.private
         run: python3 legal/check.py
+      - name: Inspect extracted Linux desktop files and live window
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.verify_packages
+        run: /usr/bin/python3 tools/check-icons.py
+      - name: Inspect extracted Windows ZIP and live window with CI-only software OpenGL
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && inputs.verify_packages
+        shell: msys2 {0}
+        run: |
+          pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-mesa
+          /ucrt64/bin/python3 tools/check-icons.py
       - name: Upload Linux candidate to draft Release
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && !github.event.repository.private
         env:

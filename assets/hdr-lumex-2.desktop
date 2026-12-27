@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HDR Lumex 2
+Comment=Analyze HDR10 luminance and color gamut
+Exec=hdr-lumex-2 %f
+Icon=hdr-lumex-2
+Terminal=false
+Categories=AudioVideo;Video;
+StartupWMClass=hdr-lumex-2

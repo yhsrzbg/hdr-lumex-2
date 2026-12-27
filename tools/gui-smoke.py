@@ -80,6 +80,12 @@ def exercise(dpy, short, long):
                      if w.get_wm_name() == "HDR Lumex 2" and w.get_attributes().map_state == X.IsViewable), None)
 
     window = wait(find, "native window")
+    icon = wait(lambda: window.get_full_property(dpy.intern_atom("_NET_WM_ICON"), X.AnyPropertyType),
+                "X11 application icon")
+    with Image.open(Path(__file__).resolve().parents[1] / "assets/icon-128.png") as expected:
+        pixels = [a << 24 | r << 16 | g << 8 | b for r, g, b, a in expected.getdata()]
+        assert list(icon.value) == [*expected.size, *pixels], "Unexpected X11 icon"
+    print("X11 _NET_WM_ICON matched all 128x128 ARGB pixels, WM_CLASS", window.get_wm_class())
     xd("windowfocus", window.id)
 
     def shot(name=None):
