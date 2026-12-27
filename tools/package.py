@@ -102,7 +102,14 @@ def notices(src, app, metadata, audit):
         for value in {str(prefix), prefix.as_posix(), str(prefix).replace("\\", "/"),
                       prefix.as_posix().replace("/", "\\")}:
             data = data.replace(value.encode(), b"<FFMPEG_BUILD_PREFIX>")
-        if any(token in data for token in (b"/workspace/", b"/tmp/", b"/home/runner/", b"/home/agent/")):
+        for entry in os.environ.get("PKG_CONFIG_PATH", "").split(os.pathsep):
+            suffix = "/usr/share/pkgconfig"
+            if entry.endswith(suffix):
+                sysroot = entry[:-len(suffix)]
+                if sysroot:
+                    data = data.replace(sysroot.encode(), b"")
+        if any(("/" + root + "/").encode() in data
+               for root in ("workspace", "tmp", "home/runner", "home/agent")):
             raise ValueError(f"Unnormalized build path in {name}")
         (src / "build-record" / name).write_bytes(data)
     if "nv-codec-headers-12.1.14.0.tar.xz" in audit["archives"]:
