@@ -13,7 +13,7 @@
 
 ## 来源和复核
 
-从 MSYS2 官方 [ucrt64](https://repo.msys2.org/mingw/ucrt64/) 和 [sources](https://repo.msys2.org/mingw/sources/) 下载四个二进制包、三个源码包及其同名 `.sig`。四个二进制包的摘要与 UCRT64 包索引匹配。核查时以 [msys2-keyring 1~20261203-1](https://repo.msys2.org/msys/x86_64/msys2-keyring-1~20261203-1-any.pkg.tar.zst) 的公钥验证，七次 GnuPG VALIDSIG 均为 `5F944B027F7FE2091985AA2EFA11531AA0AA7F57`。该密钥环来自同一发行方，未做独立身份认证。再次核验时可在可信的 MSYS2 环境中运行 `pacman-key --verify <包文件>.sig <包文件>`。
+从 MSYS2 官方 [ucrt64](https://repo.msys2.org/mingw/ucrt64/) 和 [sources](https://repo.msys2.org/mingw/sources/) 下载四个二进制包、三个源码包及其同名 `.sig`。四个二进制包的摘要与 UCRT64 包索引匹配。核查时以 [msys2-keyring 1~20261203-1](https://repo.msys2.org/msys/x86_64/msys2-keyring-1~20261203-1-any.pkg.tar.zst) 的公钥验证，七次 GnuPG VALIDSIG 均为 `5F944B027F7FE2091985AA2EFA11531AA0AA7F57`。发布前已另行从 [MSYS2 官方 keyring 文档](https://www.msys2.org/dev/keyring/) 与 GitHub keyring 仓库确认这一指纹是 lazka 的当前 packager key；独立下载四个二进制包、三个源码包和签名，验证七个档案及其签名的 SHA-256 与 GPG VALIDSIG。四个 DLL 和许可文本、.BUILDINFO 与对应源码 PKGBUILD 的摘要也重新核对一致。此项验证不等同于独立重编或签名应用。再次核验时可在可信的 MSYS2 环境中运行 `pacman-key --verify <包文件>.sig <包文件>`。
 
 每个二进制包的 `.BUILDINFO` 所载 pkgbuild_sha256sum 均与对应源码包的 PKGBUILD 以及上表链接的配方相同。三个版本的配方仓库根目录 [LICENSE](https://github.com/msys2/MINGW-packages/blob/91eb8f956363551843f70ccd5e25dce44b4ebbaf/LICENSE) 字节相同，按原文保留为 `MINGW-packages-LICENSE.txt`。各源码及补丁仍适用各自条款。
 
