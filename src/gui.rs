@@ -1,6 +1,8 @@
 use crate::{analyze, export, Options, Report};
 use eframe::egui::{self, vec2, Button, Color32, Frame, RichText, Stroke, Ui};
-use egui_plot::{Bar, BarChart, Line, Plot, Points};
+use egui_plot::{Bar, BarChart, Plot};
+#[path = "timelines.rs"]
+mod timelines;
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -17,7 +19,6 @@ const MUTED: Color32 = Color32::from_rgb(159, 178, 201);
 const MINT: Color32 = Color32::from_rgb(88, 229, 197);
 const AMBER: Color32 = Color32::from_rgb(255, 193, 103);
 const BLUE: Color32 = Color32::from_rgb(110, 172, 255);
-const LILAC: Color32 = Color32::from_rgb(201, 153, 255);
 
 pub fn run(input: Option<PathBuf>) -> anyhow::Result<()> {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon-128.png"))?;
@@ -89,7 +90,10 @@ fn primary(text: &str) -> Button<'_> {
 }
 
 fn card() -> Frame {
-    Frame::new().fill(PANEL).corner_radius(9).inner_margin(12)
+    Frame::new()
+        .fill(Color32::WHITE)
+        .corner_radius(10)
+        .inner_margin(15)
 }
 
 impl Lumex {
@@ -391,39 +395,27 @@ fn dashboard(ui: &mut Ui, report: &Report, mut reset: bool) {
     for warning in &report.warnings {
         ui.colored_label(AMBER, warning);
     }
-    let metrics = [
-        ("MaxCLL", s.max_cll, AMBER),
-        ("MaxFALL", s.max_fall, MINT),
-        ("Mean peak", s.ave_cll, AMBER),
-        ("Mean FALL", s.ave_fall, MINT),
-        ("Mean APL", s.mean_apl, BLUE),
-        ("Median APL", s.median_apl, BLUE),
-    ];
-    let n = if ui.available_width() >= 760. { 6 } else { 3 };
-    for row in metrics.chunks(n) {
-        ui.columns(n, |cols| {
-            for (col, &(name, value, color)) in cols.iter_mut().zip(row) {
-                card().show(col, |ui| {
-                    ui.set_min_width(ui.available_width());
-                    caption(ui, name);
-                    let unit = if name.ends_with("APL") { "%" } else { " nit" };
-                    ui.label(
-                        RichText::new(format!("{value:.2}{unit}"))
-                            .size(15.)
-                            .color(color)
-                            .strong(),
-                    );
-                });
-            }
-        });
-    }
-    ui.small("Sample estimates   /   Ctrl or Cmd + scroll to zoom, drag to pan. Timelines share a cursor.");
-    let height = ((ui.available_height() - 156.) / 3.).clamp(135., 290.);
-    for gamut in [false, true] {
-        card().show(ui, |ui| timeline(ui, report, gamut, height, reset));
-    }
+    ui.small("Sample estimates   /   Hover for values   ·   Ctrl or Cmd + scroll to zoom   ·   Drag to pan");
+    let height = ((ui.available_height() - 282.) / 2.65).clamp(160., 335.);
+    timelines::show(ui, report, height, reset);
+    let height = (height * 0.68).clamp(110., 190.);
     card().show(ui, |ui| {
-        ui.strong("APL distribution   /   samples per 1% bin");
+        *ui.visuals_mut() = egui::Visuals::light();
+        ui.visuals_mut().extreme_bg_color = Color32::WHITE;
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                RichText::new("APL distribution")
+                    .size(17.)
+                    .color(Color32::from_rgb(38, 50, 71)),
+            );
+            ui.colored_label(
+                Color32::from_rgb(80, 98, 124),
+                format!(
+                    "Samples per 1% bin     ·     Mean {:.2}%     ·     Median {:.2}%",
+                    s.mean_apl, s.median_apl
+                ),
+            );
+        });
         let bars = s
             .histogram
             .iter()
@@ -431,7 +423,7 @@ fn dashboard(ui: &mut Ui, report: &Report, mut reset: bool) {
             .map(|(i, &count)| {
                 Bar::new(i as f64 + 0.5, count as f64)
                     .width(0.88)
-                    .fill(BLUE)
+                    .fill(Color32::from_rgb(50, 193, 116))
             })
             .collect();
         let mut plot = Plot::new("apl")
@@ -460,103 +452,7 @@ fn dashboard(ui: &mut Ui, report: &Report, mut reset: bool) {
     });
 }
 
-fn timeline(ui: &mut Ui, report: &Report, gamut: bool, height: f32, reset: bool) {
-    let (title, series): (_, &[(&str, Color32)]) = if gamut {
-        (
-            "Gamut coverage",
-            &[("Rec.709", BLUE), ("P3 only", LILAC), ("2020 only", AMBER)],
-        )
-    } else {
-        ("Luminance (nits)", &[("Peak", AMBER), ("Average", MINT)])
-    };
-    ui.horizontal_wrapped(|ui| {
-        ui.strong(title);
-        for &(name, color) in series {
-            ui.colored_label(color, name);
-        }
-    });
-    let samples = &report.results;
-    let end = report
-        .total_duration
-        .max(samples.last().map_or(0., |s| s.time))
-        .max(0.1);
-    let top = if gamut {
-        102.
-    } else {
-        report.stats.max_cll.max(1.) * 1.05
-    };
-    let mut plot = Plot::new(title)
-        .height(height)
-        .y_axis_min_width(52.)
-        // In egui_plot 0.32 default_x_bounds resets *every* paint,
-        // including the next linked plot. Include endpoints only on auto-fit.
-        .include_x(0.)
-        .include_x(end)
-        .set_margin_fraction(vec2(0.01, 0.01))
-        .default_y_bounds(-top * 0.02, top)
-        .link_axis("time", [true, false])
-        .link_cursor("cursor", [true, false])
-        .allow_zoom([true, false])
-        .allow_drag([true, false])
-        .allow_scroll(false)
-        .allow_boxed_zoom(false)
-        .x_axis_formatter(|m, _| format!("{}s", m.value))
-        .y_grid_spacer(move |_| {
-            let max = if gamut { 100. } else { top / 1.05 };
-            let step = max / 4.;
-            (0..=4)
-                .map(|i| egui_plot::GridMark {
-                    value: i as f64 * step,
-                    step_size: step * 2.,
-                })
-                .collect()
-        })
-        .y_axis_formatter(move |m, _| {
-            if gamut {
-                format!("{:.0}%", m.value)
-            } else if top > 20. {
-                format!("{:.0}", m.value)
-            } else {
-                format!("{:.2}", m.value)
-            }
-        })
-        .label_formatter(|_, _| String::new())
-        .show_y(false);
-    if reset {
-        plot = plot.reset();
-    }
-    let width = ui.available_width().max(1.) as usize;
-    let response = plot.show(ui, |p| {
-        let bounds = p.plot_bounds();
-        let first = samples
-            .partition_point(|s| s.time < bounds.min()[0])
-            .saturating_sub(1);
-        let last = (samples.partition_point(|s| s.time <= bounds.max()[0]) + 1).min(samples.len());
-        for (i, &(name, color)) in series.iter().enumerate() {
-            let points = extrema(&samples[first..last], width, |s| {
-                let value = if gamut {
-                    [s.r709, s.rp3, s.r2020][i] * 100.
-                } else {
-                    [s.peak, s.avg][i]
-                };
-                [s.time, value]
-            });
-            if points.len() == 1 {
-                p.points(Points::new(name, points).radius(4_f32).color(color));
-            } else {
-                p.line(Line::new(name, points).width(1.6_f32).color(color));
-            }
-        }
-    });
-    if let Some(pos) = response.response.hover_pos() {
-        let time = response.transform.value_from_position(pos).x;
-        response.response.on_hover_ui_at_pointer(|ui| {
-            ui.monospace(nearest_label(samples, time));
-        });
-    }
-}
-
-fn nearest_label(samples: &[crate::Sample], time: f64) -> String {
+fn nearest(samples: &[crate::Sample], time: f64) -> Option<&crate::Sample> {
     let i = samples.partition_point(|s| s.time < time);
     let nearest = if i == 0 {
         0
@@ -565,13 +461,7 @@ fn nearest_label(samples: &[crate::Sample], time: f64) -> String {
     } else {
         i
     };
-    let Some(s) = samples.get(nearest) else {
-        return String::new();
-    };
-    format!(
-        "{:.3} s\nPeak    {:.2} nit\nMean    {:.2} nit\n709     {:.2}%\nP3 only {:.2}%\n2020    {:.2}%",
-        s.time, s.peak, s.avg, s.r709 * 100., s.rp3 * 100., s.r2020 * 100.
-    )
+    samples.get(nearest)
 }
 
 // Limit geometry for long clips while preserving narrow spikes and their order.

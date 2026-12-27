@@ -116,36 +116,54 @@ def exercise(dpy, short, long):
     wait(lambda: shot().getpixel((1110, 76)) == (39, 52, 72), "Reset view button")
     time.sleep(0.5)
     initial = shot("initial")
+    # The second title must be legible on its own row, above the colored plot.
+    title = initial.crop((235, 432, 472, 470)).resize((711, 114))
+    title_text = sp.check_output(["tesseract", "stdin", "stdout", "--psm", "7"],
+                                 input=b"P6\n711 114\n255\n" + title.tobytes()).decode().strip()
+    print("Gamut title", title_text)
+    assert "color gamut over time" in title_text.lower(), title_text
     xd("mousemove", "--window", window.id, 683, 281, "keydown", "ctrl",
        "click", "--repeat", 4, "--delay", 100, 4, "keyup", "ctrl")
     xd("mousemove", "--window", window.id, 140, 530)
     time.sleep(0.75)
     zoom = shot("zoom")
+    xd("mousemove", "--window", window.id, 600, 560, "mousedown", 1)
+    xd("mousemove", "--window", window.id, 665, 560)
+    time.sleep(0.15)
+    xd("mousemove", "--window", window.id, 730, 560, "mouseup", 1)
+    xd("mousemove", "--window", window.id, 140, 530)
+    time.sleep(0.5)
+    pan = shot("pan")
     click(1140, 82)
     xd("mousemove", "--window", window.id, 140, 530)
     time.sleep(0.75)
     reset = shot("reset")
 
-    # Major and minor vertical grid lines must move together and then return.
-    # A plain screenshot difference would also count cursor and hover changes.
+    # A grid line has sustained contrast with both neighbours even when
+    # series intersect it. Ignore transient cursor, text and plot borders.
     def grid(image, y):
         positions = set()
-        for x in range(296, 1168):
-            pixel = image.getpixel((x, y))
-            if pixel[0] > 27 and pixel == image.getpixel((x, y + 7)):
+        for x in range(298, 1140):
+            hits = 0
+            for row in range(y, y + 85, 3):
+                a, b, c = [image.getpixel((col, row))[0] for col in (x-2, x, x+2)]
+                if abs(a-c) < 4 and abs(b-a) > 6:
+                    hits += 1
+            if hits >= 18:
                 positions.add(x)
         return positions
 
-    for stage, image in [("initial", initial), ("zoom", zoom), ("reset", reset)]:
-        luma, gamut = grid(image, 240), grid(image, 460)
-        print(stage, "luma/gamut grid columns", len(luma), len(gamut))
-        assert len(luma) >= 5 and len(luma ^ gamut) <= 2, stage
-    for y in (240, 460):
-        assert len(grid(initial, y) ^ grid(zoom, y)) >= 6, "zoom had no effect"
+    for stage, image in [("initial", initial), ("zoom", zoom), ("pan", pan), ("reset", reset)]:
+        luma, gamut = grid(image, 250), grid(image, 535)
+        print(stage, "luma/gamut grid columns", sorted(luma), sorted(gamut))
+        assert len(luma) >= 3 and len(luma ^ gamut) <= 2, stage
+    for y in (250, 535):
+        assert len(grid(initial, y) ^ grid(zoom, y)) >= 4, "zoom had no effect"
+        assert len(grid(zoom, y) ^ grid(pan, y)) >= 4, "pan had no effect"
         assert len(grid(initial, y) ^ grid(reset, y)) <= 2, "failed to reset"
-    histogram = (300, 668, 1170, 812)
+    histogram = (300, 715, 1170, 812)
     assert not ImageChops.difference(initial.crop(histogram), zoom.crop(histogram)).getbbox()
-    print("PASS: XDND, progress, cancel, re-open, linked zoom, reset")
+    print("PASS: XDND, progress, cancel, re-open, linked zoom, pan, reset")
 
 
 def run(tmp):
