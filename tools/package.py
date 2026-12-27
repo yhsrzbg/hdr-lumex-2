@@ -54,7 +54,10 @@ def reject_build_paths(folder, stage):
                       root.as_posix().replace("/", "\\")):
             if value:
                 prefixes.add(value.encode())
-    temp_markers = ("/" + part + "/" for part in ("workspace", "tmp", "home/runner", "home/agent"))
+    # `/tmp/` is a generic runtime fallback string in standard libraries, not
+    # a build path. Reject runner/workspace roots and named temporary build paths.
+    temp_markers = ("/workspace/", "/tmp/hdr-lumex-", "/tmp/ffmpeg-",
+                    "/tmp/dav1d-", "/tmp/rustc-", "/home/runner/", "/home/agent/")
     markers = {value.encode() for value in temp_markers}
     markers.update({b"D:" + b"/" + b"a" + b"/", b"C:" + b"/" + b"Users" + b"/" + b"runneradmin" + b"/"})
     for path in sorted(Path(folder).rglob("*")):
@@ -144,8 +147,9 @@ def notices(src, app, metadata, audit):
                 sysroot = entry[:-len(suffix)]
                 if sysroot:
                     data = data.replace(sysroot.encode(), b"")
-        if any(("/" + root + "/").encode() in data
-               for root in ("workspace", "tmp", "home/runner", "home/agent")):
+        if any(marker.encode() in data for marker in (
+                "/workspace/", "/tmp/hdr-lumex-", "/tmp/ffmpeg-", "/tmp/dav1d-",
+                "/tmp/rustc-", "/home/runner/", "/home/agent/")):
             raise ValueError(f"Unnormalized build path in {name}")
         (src / "build-record" / name).write_bytes(data)
     if "nv-codec-headers-12.1.14.0.tar.xz" in audit["archives"]:
