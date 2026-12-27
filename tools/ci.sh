@@ -38,9 +38,16 @@ pkg-config --modversion libavcodec
 rust_source_root="$PWD"
 rust_cargo_home="${CARGO_HOME:-$HOME/.cargo}"
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$rust_source_root=/src/hdr-lumex-2 --remap-path-prefix=$rust_cargo_home=/cargo"
+native_path_flags="-ffile-prefix-map=$rust_source_root=/src/hdr-lumex-2 -ffile-prefix-map=$rust_cargo_home=/cargo -fdebug-prefix-map=$rust_source_root=/src/hdr-lumex-2 -fdebug-prefix-map=$rust_cargo_home=/cargo"
 if [[ $RUNNER_OS == Windows ]]; then
-  export RUSTFLAGS="$RUSTFLAGS --remap-path-prefix=$(cygpath -m "$rust_source_root")=/src/hdr-lumex-2 --remap-path-prefix=$(cygpath -m "$rust_cargo_home")=/cargo"
+  rust_source_win=$(cygpath -m "$rust_source_root")
+  rust_cargo_win=$(cygpath -m "$rust_cargo_home")
+  export RUSTFLAGS="$RUSTFLAGS --remap-path-prefix=$rust_source_win=/src/hdr-lumex-2 --remap-path-prefix=$rust_cargo_win=/cargo"
+  native_path_flags="$native_path_flags -ffile-prefix-map=$rust_source_win=/src/hdr-lumex-2 -ffile-prefix-map=$rust_cargo_win=/cargo -fdebug-prefix-map=$rust_source_win=/src/hdr-lumex-2 -fdebug-prefix-map=$rust_cargo_win=/cargo"
 fi
+# cc/cc-rs build scripts used by Rust dependencies need their own path maps.
+export CFLAGS="${CFLAGS:-} $native_path_flags"
+export CXXFLAGS="${CXXFLAGS:-} $native_path_flags"
 cargo build "${opts[@]}"
 cargo test "${opts[@]}" -- --nocapture
 wc -c "$bin"
