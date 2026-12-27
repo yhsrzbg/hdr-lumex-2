@@ -1,0 +1,88 @@
+{
+  "url": "https://repo.msys2.org/mingw/",
+  "signer": "5F944B027F7FE2091985AA2EFA11531AA0AA7F57",
+  "dlls": {
+    "libgcc_s_seh-1.dll": {
+      "owner": "mingw-w64-ucrt-x86_64-libgcc",
+      "version": "16.2.0-9",
+      "base": "mingw-w64-gcc",
+      "sha256": "8f02112916a37b44dd19d9d4be0dbc226525a2692b77910ea087bc2a4c300cbb",
+      "pkgbuild_sha256": "14976d9a87ffd9edb7f0cf34c9c0de17d280ffa987422b2a055a8c8eb4b15f3b",
+      "licenses": {
+        "ucrt64/share/licenses/libgcc/COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "ucrt64/share/licenses/libgcc/COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+      }
+    },
+    "libstdc++-6.dll": {
+      "owner": "mingw-w64-ucrt-x86_64-libstdc++",
+      "version": "16.2.0-9",
+      "base": "mingw-w64-gcc",
+      "sha256": "e12f2abdad21cd8af39b2fd18c7b4a4965cb3359576761b4515a09456157971e",
+      "pkgbuild_sha256": "14976d9a87ffd9edb7f0cf34c9c0de17d280ffa987422b2a055a8c8eb4b15f3b",
+      "licenses": {
+        "ucrt64/share/licenses/libstdc++/COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "ucrt64/share/licenses/libstdc++/COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+      }
+    },
+    "libvpl-2.dll": {
+      "owner": "mingw-w64-ucrt-x86_64-libvpl",
+      "version": "2.17.0-1",
+      "base": "mingw-w64-libvpl",
+      "sha256": "88bd6fece68ebad05d3e78581455bb902cc1d3930018931d0830616097e74d73",
+      "pkgbuild_sha256": "25e2112ac24d70e385bdf6b2152d3c362f0b590dcd1eff6c07bed79c5bf5be65",
+      "licenses": {
+        "ucrt64/share/licenses/libvpl/LICENSE": "bf1cfac2e2792b6e1e995ce103d70796aecaf2ec7e4c5fe5474f7acec7b4a677",
+        "ucrt64/share/vpl/licensing/third-party-programs.txt": "e3c92992b1df02b467ac086d7d3730f4c1fc2c2a1f2c520657c4c9f2085305a3"
+      }
+    },
+    "libwinpthread-1.dll": {
+      "owner": "mingw-w64-ucrt-x86_64-libwinpthread",
+      "version": "14.0.0.r777.g38da246f8-2",
+      "base": "mingw-w64-winpthreads",
+      "sha256": "8aea76a1541fa76faf73b2c44eeb718dacd988d05c5c6970761a5c4ef94b776c",
+      "pkgbuild_sha256": "3ddf7fd0c008c884a254441d95dc25a8d7b286807976379a4da7dd7d94db7564",
+      "licenses": {
+        "ucrt64/share/licenses/libwinpthread/COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177"
+      }
+    }
+  },
+  "archives": {
+    "mingw-w64-gcc-16.2.0-9.src.tar.zst": {
+      "sha256": "6792c1ac9ce1eced76344571f495713f02beb0df87a8eed50e779fdcfd4f211f",
+      "signature_sha256": "8d9cd4d2cdd02f7fbc7fdd36a394f4082c68831cc4306b6333245145f2778ca2"
+    },
+    "mingw-w64-libvpl-2.17.0-1.src.tar.zst": {
+      "sha256": "4bd392447f4a5f986462cfc412ab7ace3dfaa980e53b41f35d08c44b8b31cc9d",
+      "signature_sha256": "ec83927d95c9f69d5d82b0f67f07a1a3fa392e7d958837da9373090fef6f6084"
+    },
+    "mingw-w64-ucrt-x86_64-libgcc-16.2.0-9-any.pkg.tar.zst": {
+      "sha256": "26166b44c58f27b1425f58ef7d774dde170716cf1b2e4efd37e827a96e6fe8c7",
+      "signature_sha256": "d65d878ff86f69d56ae1c9fe05539c72ae82f7fc94318fb09970c2e8a3ff5ad0"
+    },
+    "mingw-w64-ucrt-x86_64-libstdc++-16.2.0-9-any.pkg.tar.zst": {
+      "sha256": "a5f84e7ef4c3509d92ece3600c8bea4330a4d49ca85050391e51d24205c21005",
+      "signature_sha256": "8c8c50fd05b3c3ba9dce9279cf774d52e8573339a007599cbc74a0b3aabe8da3"
+    },
+    "mingw-w64-ucrt-x86_64-libvpl-2.17.0-1-any.pkg.tar.zst": {
+      "sha256": "ae9c80f22fa62e533fbef09d4650e1152588e905b9a42b8f7ae4a2c12c27ae77",
+      "signature_sha256": "26b025b919e99aabc7d717cf37fbb3a08cf6d1b95d68dff7848a4ee40baeeb80"
+    },
+    "mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst": {
+      "sha256": "521ff237e112e56378d0a29457e88dabdccc1d8d1718d26cd813ab22e25ea875",
+      "signature_sha256": "64f0ddd3357c0808a29a0fe6f7fa3d70ac4bc56c352100e6d6e433ae115fd119"
+    },
+    "mingw-w64-winpthreads-14.0.0.r777.g38da246f8-2.src.tar.zst": {
+      "sha256": "7d9ae822487749732b49471da08490e239f3d690ff23faf6e18fe4faa5913c7a",
+      "signature_sha256": "08b07cf1d0bb8d98f91f4d6e5d1cf85977c7001cc8a402715ce0163510f0ead6"
+    }
+  },
+  "recipes": {
+    "repo": "https://github.com/msys2/MINGW-packages",
+    "license_sha256": "e08ac31ef517ea449b7f402ab7940c750127c1de0566458d8e80635be9fa4055",
+    "commits": {
+      "mingw-w64-gcc": "91eb8f956363551843f70ccd5e25dce44b4ebbaf",
+      "mingw-w64-libvpl": "6b0a4b9cab8a1dd3c2d8cb9ba9e7b119c272b6b5",
+      "mingw-w64-winpthreads": "466387c9c1ed32a64cf7aff89fef3cac8da0706c"
+    }
+  }
+}

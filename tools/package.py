@@ -6,6 +6,7 @@ import io
 import json
 import os
 import platform
+import runpy
 import re
 import shutil
 import subprocess
@@ -81,15 +82,7 @@ def sources(src, commit, system, audit):
         if sha(build / name) != expected:
             raise ValueError(f"Wrong checksum for {name}")
         audit["archives"][name] = expected
-    config = subprocess.run(
-        ["cargo", "vendor", "--locked", "--versioned-dirs", "vendor"],
-        cwd=src, capture_output=True, encoding="utf-8",
-    )
-    if config.returncode:
-        raise RuntimeError(config.stderr[-3000:])
-    (src / ".cargo").mkdir(exist_ok=True)
-    (src / ".cargo/config.toml").write_bytes(config.stdout.encode())
-    return json.loads(run("cargo", "metadata", "--offline", "--locked", "--format-version=1", cwd=src))
+    return runpy.run_path(str(src / "tools/registry.py"))["stage"](src, audit)
 
 
 def notices(src, app, metadata, audit):
@@ -112,34 +105,49 @@ def notices(src, app, metadata, audit):
     for path, item in supplements["texts"].items():
         if sha(manual / path) != item["sha256"]:
             raise ValueError(f"Modified supplemental license: {path}")
-    shutil.copytree(manual, legal / "supplemental")
+    active, locked, compile_set = metadata
+    shutil.copytree(manual, legal / "supplemental", ignore=shutil.ignore_patterns("windows", "*.py", "__pycache__"))
     crates = []
-    for package in sorted(metadata["packages"], key=lambda p: p["id"]):
+    for package in sorted(active, key=lambda p: p["id"]):
         if not package["source"]:
             continue
-        folder = Path(package["manifest_path"]).parent
-        folder.relative_to(src / "vendor")
-        files = []
-        for file in sorted(folder.rglob("*")):
-            if not file.is_file():
-                continue
-            rel = file.relative_to(folder)
-            if NOTICE.match(file.name) or rel.as_posix() == package["license_file"] or rel.parts[0].lower() == "licenses":
-                dest = legal / "cargo" / folder.name / rel
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(file, dest)
-                files.append(rel.as_posix())
         key = f"{package['name']}-{package['version']}"
         match = supplements["crates"].get(key)
-        if not files and match and match["status"] == "verified":
-            locked = json.loads((folder / ".cargo-checksum.json").read_text(encoding="utf-8"))
-            if locked["package"] != match["checksum"] or not match["files"]:
+        files = []
+        if match:
+            if locked[key] != match["checksum"]:
                 raise ValueError(f"Supplemental notice mismatch: {key}")
+            status = match["status"]
             files = ["supplemental/" + path for path in match["files"]]
-        crates.append({**{k: package[k] for k in ("name", "version", "authors", "license", "repository")}, "files": files})
-    audit["crates_without_notice_files"] = [p["name"] + "-" + p["version"] for p in crates if not p["files"]]
+            if status in ("verified", "covered") and not files:
+                raise ValueError(f"Missing supplemental notice: {key}")
+        else:
+            # Read the exact archived package, never untracked files from
+            # the local Cargo source tree or build-script output.
+            with tarfile.open(src / "crates" / (key + ".crate"), "r:gz") as archive:
+                for member in archive:
+                    if not member.isfile():
+                        continue
+                    rel = Path(member.name).relative_to(key)
+                    if ".." in rel.parts:
+                        raise ValueError("Invalid path in crate")
+                    if (NOTICE.match(rel.name) or rel.as_posix() == package["license_file"]
+                            or rel.parts[0].lower() == "licenses"):
+                        name = "cargo/" + key + "/" + rel.as_posix()
+                        dest = legal / name
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        dest.write_bytes(archive.extractfile(member).read())
+                        files.append(name)
+            status = "file-present" if files else "missing"
+        crates.append({**{k: package[k] for k in ("name", "version", "authors", "license", "repository")},
+                       "scope": "build-or-test" if key in compile_set else "resolution-only",
+                       "evidence": status, "files": sorted(files)})
+    audit["unresolved_notices"] = {
+        p["name"] + "-" + p["version"]: p["scope"] for p in crates
+        if p["evidence"] not in ("verified", "covered", "file-present")
+    }
     write_json(legal / "inventory.json", {
-        "Cargo.lock (all platforms, including build dependencies)": crates,
+        "Cargo (current native target, including resolution-only packages)": crates,
         "FFmpeg 7.1.5": "LGPL-2.1-or-later", "dav1d 1.5.1": "BSD-2-Clause",
         "Apache ECharts": "Apache-2.0, see bundled NOTICE and LICENSE",
         "HDR Lumex 2": "GPL-3.0-or-later, see LICENSE and NOTICE",
@@ -234,6 +242,8 @@ def main():
         notices(src, app, metadata, audit)
         if system == "windows":
             windows_runtime(exe, app, audit)
+            if not audit["blocked"]:
+                runpy.run_path(str(src / "legal/windows/runtime.py"))["stage"](src, app, audit)
         else:
             deps = run("ldd", exe) if system == "linux" else run("otool", "-L", exe)
             if MEDIA.search(deps) or "not found" in deps:
@@ -260,7 +270,7 @@ def main():
         print("".join(sums), end="")
         for file in files:
             print(file.name, (out / file.name).stat().st_size, "bytes")
-        print("Outstanding crate notices:", audit["crates_without_notice_files"])
+        print("Outstanding crate notices:", audit["unresolved_notices"])
         if system == "windows":
             print("Runtime dependencies:", audit["runtime"])
         if audit["blocked"]:

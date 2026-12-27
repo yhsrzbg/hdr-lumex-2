@@ -24,13 +24,51 @@ def check(condition, label):
 
 
 def has_notice(base, package):
-    return any(f.is_file() and (
+    # Exclude Cocoa NSCopying sources and wgpu-hal's literal "../LICENSE.*" pointers.
+    return any(f.is_file() and f.suffix.lower() != ".rs" and f.stat().st_size > 32 and (
         NOTICE.match(f.name) or f.relative_to(base).parts[0].lower() == "licenses"
         or f.relative_to(base).as_posix() == package["license_file"]
     ) for f in base.rglob("*"))
 
 
+def git_blob(data):
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def check_evidence(key, item, base, package):
+    for field in ("authors", "repository", "license"):
+        check(package[field] == item[field], key + " " + field)
+    if item["evidence"] == "cargo-vcs":
+        vcs = json.loads((base / ".cargo_vcs_info.json").read_text("utf-8"))
+        check(vcs["git"]["sha1"] == item["revision"], key + " git revision")
+        check(vcs.get("path_in_vcs", "") == item["path"], key + " path")
+    elif item["evidence"] == "published-file-blobs":
+        blobs = {f.relative_to(base).as_posix(): git_blob(f.read_bytes())
+                 for f in base.rglob("*")
+                 if f.is_file() and f.name not in (".cargo-ok", ".cargo-checksum.json")}
+        check(blobs == item["git_blobs"], key + " published source files")
+    else:
+        check(item["evidence"] == "all-original-files-match" and item["matched_files"],
+              key + " historical comparison")
+    check(item["files"], key + " empty evidence")
+    for file in item["files"] + item.get("reference_only", []):
+        check(file in DOC["texts"], file)
+    check(any(source.get("crate") == key or "/" + item["revision"] + "/" in source.get("url", "")
+              for file in item["files"] for source in DOC["texts"][file]["sources"]),
+          key + " release-specific source")
+    if item["status"] == "covered":
+        selected = item["selected_license"]
+        check(selected in item["license"].split(" OR "), key + " selected license")
+        check(item["standard_text"] == f"texts/SPDX-{selected}.txt" and
+              item["standard_text"] in item["files"], key + " standard text")
+    elif item["status"] == "partial":
+        check(item["reason"] and item["reference_only"], key + " unresolved attribution")
+    else:
+        check(item["status"] == "verified", key + " unknown status")
+
+
 def verify():
+    check(DOC["schema"] == 2, "coverage schema")
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text("utf-8"))
     checksums = {p["name"] + "-" + p["version"]: p["checksum"]
                  for p in lock["package"] if "checksum" in p}
@@ -49,22 +87,15 @@ def verify():
             continue
         item = CRATES[key]
         check(checksums[key] == item["checksum"], key + " checksum")
-        check(package["license"] == item["license"], key + " declaration")
-        if item["evidence"] == "cargo-vcs":
-            vcs = json.loads((base / ".cargo_vcs_info.json").read_text("utf-8"))
-            check(vcs["git"]["sha1"] == item["revision"], key + " git revision")
-        if item["status"] == "verified":
-            check(item["files"], key + " empty evidence")
-        for file in item["files"] + item.get("reference_only", []):
-            check(file in DOC["texts"], file)
+        check_evidence(key, item, base, package)
+    check(set(folders) == set(checksums), "metadata differs from Cargo.lock")
     check(missing == set(CRATES), sorted(missing.symmetric_difference(CRATES)))
     for file, evidence in DOC["texts"].items():
         data = (HERE / file).read_bytes()
         check(hashlib.sha256(data).hexdigest() == evidence["sha256"], file)
         for source in evidence["sources"]:
             if "git_blob" in source:
-                blob = b"blob %d\0" % len(data) + data
-                check(hashlib.sha1(blob).hexdigest() == source["git_blob"], source["url"])
+                check(git_blob(data) == source["git_blob"], source["url"])
             else:
                 original = (folders[source["crate"]] / source["file"]).read_bytes()
                 if "lines" in source:
@@ -85,7 +116,7 @@ def verify():
     print(len(folders), "dependencies,", len(DOC["fonts"]), "fonts,",
           dict(Counter(e["status"] for e in CRATES.values())))
     for name, entry in CRATES.items():
-        if entry["status"] != "verified":
+        if entry["status"] == "partial":
             print(name, entry["status"], ",".join(entry["targets"]) or "other")
 
 

@@ -5,14 +5,25 @@
         "Steven Sheldon"
       ],
       "checksum": "0d8c1fef690941d3e7788d328517591fecc684c084084702d6ff1641e993699a",
-      "evidence": "crate-manifest",
-      "files": [],
+      "evidence": "published-file-blobs",
+      "files": [
+        "texts/block-0.1.6-manifest.txt"
+      ],
+      "git_blobs": {
+        "Cargo.toml": "f414e7ef2458b35fd72cebc3014ab4a977808aa3",
+        "README.md": "78c65d087e262592d2ac9e10868bbbab4b046afc",
+        "src/lib.rs": "b9c5d1d77479727e0c5fa3ddbe018e060684f8f9",
+        "src/test_utils.rs": "940a3d22720618ca42752f890a00fd2b9ce8d2ee"
+      },
       "license": "MIT",
       "path": "",
-      "reason": "No .cargo_vcs_info.json and no standalone license text in the crate.",
+      "reason": "Manifest declares MIT. No release-specific copyright and permission notice located. SPDX template is for reference only.",
+      "reference_only": [
+        "texts/SPDX-MIT.txt"
+      ],
       "repository": "http://github.com/SSheldon/rust-block",
-      "revision": null,
-      "status": "missing",
+      "revision": "47178790cfc9d4a8b092051d8b413b78bd31254a",
+      "status": "partial",
       "targets": []
     },
     "block2-0.5.1": {
@@ -45,9 +56,15 @@
       ],
       "license": "MIT",
       "path": "crates/block2",
-      "reason": "Upstream licensing summary and Apple SDK caveat; no standalone license text in this file.",
+      "reason": "Release points to MIT. Earlier Steven Sheldon and later Mads Marquart texts retained for provenance. Complete notices for this release remain unconfirmed.",
+      "reference_only": [
+        "texts/objc2-LICENSE.txt.txt",
+        "texts/objc2-LICENSE-MIT.txt",
+        "texts/SPDX-MIT.txt"
+      ],
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "b4167b582b2f75f9a1be75495c41b765344fd03c",
+      "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
       "status": "partial",
       "targets": [
         "macos"
@@ -93,10 +110,15 @@
       ],
       "checksum": "bd0c93bb4b0c6d9b77f4435b0ae98c24d17f1c45b2ff844c6151a07256ca923b",
       "evidence": "cargo-vcs",
-      "files": [],
+      "files": [
+        "texts/dispatch-0.2.0-manifest.txt"
+      ],
       "license": "MIT",
       "path": "",
-      "reason": "Manifest declaration only. No license text in the crate or at the recorded repository root.",
+      "reason": "Manifest declares MIT. No release-specific copyright and permission notice located. SPDX template is for reference only.",
+      "reference_only": [
+        "texts/SPDX-MIT.txt"
+      ],
       "repository": "http://github.com/SSheldon/rust-dispatch",
       "revision": "82d6c7a5b75dc0c71c3f46f87bb6c16a476f7748",
       "status": "partial",
@@ -112,14 +134,23 @@
       "checksum": "1e0e367e4e7da84520dedcac1901e4da967309406d1e51017ae1abfb97adbd38",
       "evidence": "cargo-vcs",
       "files": [
-        "texts/objc2-LICENSE.md.txt"
+        "texts/objc2-LICENSE.md.txt",
+        "texts/SPDX-Apache-2.0.txt"
       ],
       "license": "Zlib OR Apache-2.0 OR MIT",
       "path": "crates/dispatch2",
-      "reason": "Upstream licensing summary and Apple SDK caveat; no standalone license text in this file.",
+      "reason": "Apache-2.0 selected under the release declaration. Full standard text supplied separately. Later upstream notices are supplemental.",
+      "reference_only": [
+        "texts/objc2-LICENSE-APACHE.txt",
+        "texts/objc2-LICENSE-ZLIB.txt",
+        "texts/objc2-LICENSE-MIT.txt"
+      ],
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "8852b424193ca41602281b3d7540d7c8ed51e49a",
-      "status": "partial",
+      "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
+      "selected_license": "Apache-2.0",
+      "standard_text": "texts/SPDX-Apache-2.0.txt",
+      "status": "covered",
       "targets": [
         "macos"
       ]
@@ -347,17 +378,20 @@
       "checksum": "a314bc0e022a33a99567ed4bd2576bd58ffd8fcff7891c29194cfecc26a62547",
       "evidence": "cargo-vcs",
       "files": [
-        "texts/ffmpeg-sys-next-8.1.0-manifest.txt"
+        "texts/ffmpeg-sys-next-8.1.0-manifest.txt",
+        "texts/SPDX-WTFPL.txt"
       ],
       "license": "WTFPL",
       "path": "",
-      "reason": "Manifest declaration only. No license text in the crate or at the recorded repository root.",
+      "reason": "Release manifest supplies the SPDX identifier. Unmodified standard terms supplied separately from SPDX, not included by the crate.",
       "reference_only": [
         "texts/ffmpeg-next-8.1.0-WTFPL.txt"
       ],
       "repository": "https://github.com/zmwangx/rust-ffmpeg-sys",
       "revision": "6ab3d0d81e50c2c4039824b21829c4300cea24d7",
-      "status": "partial",
+      "selected_license": "WTFPL",
+      "standard_text": "texts/SPDX-WTFPL.txt",
+      "status": "covered",
       "targets": [
         "linux",
         "macos",
@@ -460,13 +494,18 @@
       ],
       "checksum": "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df",
       "evidence": "cargo-vcs",
-      "files": [],
+      "files": [
+        "texts/hexf-parse-0.2.1-manifest.txt",
+        "texts/SPDX-CC0-1.0.txt"
+      ],
       "license": "CC0-1.0",
       "path": "",
-      "reason": "Manifest declaration only. No license text in the crate or at the recorded repository root.",
+      "reason": "Release manifest supplies the SPDX identifier. Unmodified standard terms supplied separately from SPDX, not included by the crate.",
       "repository": "https://github.com/lifthrasiir/hexf",
       "revision": "4225763d744183d720f575ae96d04161b4d08ea0",
-      "status": "partial",
+      "selected_license": "CC0-1.0",
+      "standard_text": "texts/SPDX-CC0-1.0.txt",
+      "status": "covered",
       "targets": []
     },
     "jni-0.22.5": {
@@ -542,14 +581,24 @@
         "Steven Sheldon"
       ],
       "checksum": "62bb907fe88d54d8d9ce32a3cceab4218ed2f6b7d35617cafe9adf84e43919cb",
-      "evidence": "crate-manifest",
-      "files": [],
+      "evidence": "published-file-blobs",
+      "files": [
+        "texts/malloc_buf-0.0.6-manifest.txt"
+      ],
+      "git_blobs": {
+        "Cargo.toml": "cfb0c082d87488dc110624a324636deeac8e2677",
+        "src/lib.rs": "24066b69d418d50a507fb91c0db3d4f607590680"
+      },
       "license": "MIT",
       "path": "",
-      "reason": "No .cargo_vcs_info.json and no standalone license text in the crate.",
+      "reason": "Manifest declares MIT. No release-specific copyright and permission notice located. SPDX template is for reference only. Applicability of the later 2020 upstream notice to this 2015 release is unconfirmed.",
+      "reference_only": [
+        "texts/SPDX-MIT.txt",
+        "texts/malloc_buf-later-LICENSE.txt"
+      ],
       "repository": "https://github.com/SSheldon/malloc_buf",
-      "revision": null,
-      "status": "missing",
+      "revision": "230861bf873ec72a644ae5a1b39fdf0b3a1ce654",
+      "status": "partial",
       "targets": []
     },
     "naga-24.0.0": {
@@ -685,9 +734,15 @@
       ],
       "license": "MIT",
       "path": "crates/objc2",
-      "reason": "Upstream licensing summary and Apple SDK caveat; no standalone license text in this file.",
+      "reason": "Release points to MIT. Earlier Steven Sheldon and later Mads Marquart texts retained for provenance. Complete notices for this release remain unconfirmed.",
+      "reference_only": [
+        "texts/objc2-LICENSE.txt.txt",
+        "texts/objc2-LICENSE-MIT.txt",
+        "texts/SPDX-MIT.txt"
+      ],
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "d7d2fa23ceaa5e6096c923b081040e5d81b3b9df",
+      "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
       "status": "partial",
       "targets": [
         "macos"
@@ -714,14 +769,23 @@
       "checksum": "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c",
       "evidence": "cargo-vcs",
       "files": [
-        "texts/objc2-LICENSE.md.txt"
+        "texts/objc2-LICENSE.md.txt",
+        "texts/SPDX-Apache-2.0.txt"
       ],
       "license": "Zlib OR Apache-2.0 OR MIT",
       "path": "framework-crates/objc2-app-kit",
-      "reason": "Upstream licensing summary and Apple SDK caveat; no standalone license text in this file.",
+      "reason": "Apache-2.0 selected under the release declaration. Full standard text supplied separately. Later upstream notices are supplemental.",
+      "reference_only": [
+        "texts/objc2-LICENSE-APACHE.txt",
+        "texts/objc2-LICENSE-ZLIB.txt",
+        "texts/objc2-LICENSE-MIT.txt"
+      ],
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
-      "status": "partial",
+      "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
+      "selected_license": "Apache-2.0",
+      "standard_text": "texts/SPDX-Apache-2.0.txt",
+      "status": "covered",
       "targets": [
         "macos"
       ]
@@ -773,14 +837,23 @@
       "checksum": "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536",
       "evidence": "cargo-vcs",
       "files": [
-        "texts/objc2-LICENSE.md.txt"
+        "texts/objc2-LICENSE.md.txt",
+        "texts/SPDX-Apache-2.0.txt"
       ],
       "license": "Zlib OR Apache-2.0 OR MIT",
       "path": "framework-crates/objc2-core-foundation",
-      "reason": "Upstream licensing summary and Apple SDK caveat; no standalone license text in this file.",
+      "reason": "Apache-2.0 selected under the release declaration. Full standard text supplied separately. Later upstream notices are supplemental.",
+      "reference_only": [
+        "texts/objc2-LICENSE-APACHE.txt",
+        "texts/objc2-LICENSE-ZLIB.txt",
+        "texts/objc2-LICENSE-MIT.txt"
+      ],
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
-      "status": "partial",
+      "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
+      "selected_license": "Apache-2.0",
+      "standard_text": "texts/SPDX-Apache-2.0.txt",
+      "status": "covered",
       "targets": [
         "macos"
       ]
@@ -790,14 +863,23 @@
       "checksum": "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807",
       "evidence": "cargo-vcs",
       "files": [
-        "texts/objc2-LICENSE.md.txt"
+        "texts/objc2-LICENSE.md.txt",
+        "texts/SPDX-Apache-2.0.txt"
       ],
       "license": "Zlib OR Apache-2.0 OR MIT",
       "path": "framework-crates/objc2-core-graphics",
-      "reason": "Upstream licensing summary and Apple SDK caveat; no standalone license text in this file.",
+      "reason": "Apache-2.0 selected under the release declaration. Full standard text supplied separately. Later upstream notices are supplemental.",
+      "reference_only": [
+        "texts/objc2-LICENSE-APACHE.txt",
+        "texts/objc2-LICENSE-ZLIB.txt",
+        "texts/objc2-LICENSE-MIT.txt"
+      ],
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
-      "status": "partial",
+      "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
+      "selected_license": "Apache-2.0",
+      "standard_text": "texts/SPDX-Apache-2.0.txt",
+      "status": "covered",
       "targets": [
         "macos"
       ]
@@ -841,9 +923,54 @@
       ],
       "license": "MIT",
       "path": "crates/objc2-encode",
-      "reason": "Upstream licensing summary and Apple SDK caveat; no standalone license text in this file.",
+      "reason": "Release points to MIT. Earlier Steven Sheldon and later Mads Marquart texts retained for provenance. Complete notices for this release remain unconfirmed.",
+      "reference_only": [
+        "texts/objc2-LICENSE.txt.txt",
+        "texts/objc2-LICENSE-MIT.txt",
+        "texts/SPDX-MIT.txt"
+      ],
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "8d214f5477365ffcbcbb7de058c86ed9a518efb7",
+      "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
+      "status": "partial",
+      "targets": [
+        "macos"
+      ]
+    },
+    "objc2-foundation-0.2.2": {
+      "authors": [],
+      "checksum": "0ee638a5da3799329310ad4cfa62fbf045d5f56e3ef5ba4149e7452dcf89d5a8",
+      "evidence": "cargo-vcs",
+      "files": [
+        "texts/objc2-LICENSE.txt.txt"
+      ],
+      "license": "MIT",
+      "path": "framework-crates/objc2-foundation",
+      "repository": "https://github.com/madsmtm/objc2",
+      "revision": "e282618be4c3a3b9542957e0c8540e9588472ce8",
+      "status": "verified",
+      "targets": [
+        "macos"
+      ]
+    },
+    "objc2-foundation-0.3.2": {
+      "authors": [],
+      "checksum": "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272",
+      "evidence": "cargo-vcs",
+      "files": [
+        "texts/objc2-LICENSE.md.txt"
+      ],
+      "license": "MIT",
+      "path": "framework-crates/objc2-foundation",
+      "reason": "Release points to MIT. Earlier Steven Sheldon and later Mads Marquart texts retained for provenance. Complete notices for this release remain unconfirmed.",
+      "reference_only": [
+        "texts/objc2-LICENSE.txt.txt",
+        "texts/objc2-LICENSE-MIT.txt",
+        "texts/SPDX-MIT.txt"
+      ],
+      "repository": "https://github.com/madsmtm/objc2",
+      "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
       "status": "partial",
       "targets": [
         "macos"
@@ -854,14 +981,23 @@
       "checksum": "180788110936d59bab6bd83b6060ffdfffb3b922ba1396b312ae795e1de9d81d",
       "evidence": "cargo-vcs",
       "files": [
-        "texts/objc2-LICENSE.md.txt"
+        "texts/objc2-LICENSE.md.txt",
+        "texts/SPDX-Apache-2.0.txt"
       ],
       "license": "Zlib OR Apache-2.0 OR MIT",
       "path": "framework-crates/objc2-io-surface",
-      "reason": "Upstream licensing summary and Apple SDK caveat; no standalone license text in this file.",
+      "reason": "Apache-2.0 selected under the release declaration. Full standard text supplied separately. Later upstream notices are supplemental.",
+      "reference_only": [
+        "texts/objc2-LICENSE-APACHE.txt",
+        "texts/objc2-LICENSE-ZLIB.txt",
+        "texts/objc2-LICENSE-MIT.txt"
+      ],
       "repository": "https://github.com/madsmtm/objc2",
       "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
-      "status": "partial",
+      "sdk_review": "See the Apple SDK section of the release LICENSE.md. No SDK redistribution rights inferred.",
+      "selected_license": "Apache-2.0",
+      "standard_text": "texts/SPDX-Apache-2.0.txt",
+      "status": "covered",
       "targets": []
     },
     "objc2-link-presentation-0.2.2": {
@@ -999,6 +1135,23 @@
       "status": "verified",
       "targets": []
     },
+    "wgpu-hal-24.0.4": {
+      "authors": [
+        "gfx-rs developers"
+      ],
+      "checksum": "f112f464674ca69f3533248508ee30cb84c67cf06c25ff6800685f5e0294e259",
+      "evidence": "cargo-vcs",
+      "files": [
+        "texts/wgpu-LICENSE.APACHE.txt",
+        "texts/wgpu-LICENSE.MIT.txt"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "path": "wgpu-hal",
+      "repository": "https://github.com/gfx-rs/wgpu",
+      "revision": "993fc39b07e8a4418a15043265298d7bc016d059",
+      "status": "verified",
+      "targets": []
+    },
     "winapi-i686-pc-windows-gnu-0.4.0": {
       "authors": [
         "Peter Atashian <retep998@gmail.com>"
@@ -1072,13 +1225,58 @@
       "version_name_id_5": "Version 1.1"
     }
   },
-  "schema": 1,
+  "schema": 2,
   "target_triples": {
     "linux": "x86_64-unknown-linux-gnu",
     "macos": "aarch64-apple-darwin",
     "windows": "x86_64-pc-windows-gnu"
   },
   "texts": {
+    "texts/SPDX-Apache-2.0.txt": {
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+      "sources": [
+        {
+          "git_blob": "137069b823873b8bcf42979bcf8e9371052d26a2",
+          "url": "https://raw.githubusercontent.com/spdx/license-list-data/31ba1a50e5397e00a304dbadc76531740e89ee48/text/Apache-2.0.txt"
+        }
+      ]
+    },
+    "texts/SPDX-CC0-1.0.txt": {
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "sources": [
+        {
+          "git_blob": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+          "url": "https://raw.githubusercontent.com/spdx/license-list-data/31ba1a50e5397e00a304dbadc76531740e89ee48/text/CC0-1.0.txt"
+        }
+      ]
+    },
+    "texts/SPDX-MIT.txt": {
+      "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+      "sources": [
+        {
+          "git_blob": "d817195dad53ec992418c28ffca5fbd1cd86502a",
+          "url": "https://raw.githubusercontent.com/spdx/license-list-data/31ba1a50e5397e00a304dbadc76531740e89ee48/text/MIT.txt"
+        }
+      ]
+    },
+    "texts/SPDX-WTFPL.txt": {
+      "sha256": "13d8825a59e5e546d41e8711405d0f335a9934362a47c04a3b4280fa7932dc4a",
+      "sources": [
+        {
+          "git_blob": "7a3094a826e652c23d90a7dcb54b0963790b538b",
+          "url": "https://raw.githubusercontent.com/spdx/license-list-data/31ba1a50e5397e00a304dbadc76531740e89ee48/text/WTFPL.txt"
+        }
+      ]
+    },
+    "texts/block-0.1.6-manifest.txt": {
+      "sha256": "24df2f33b48c9e756a4f864f882c1ab07a159b6c2b790f45af2e8162499b6719",
+      "sources": [
+        {
+          "crate": "block-0.1.6",
+          "file": "Cargo.toml"
+        }
+      ]
+    },
     "texts/clipboard-win-LICENSE.txt": {
       "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
       "sources": [
@@ -1106,6 +1304,15 @@
         {
           "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
           "url": "https://raw.githubusercontent.com/rust-mobile/ndk/f414cabc12211ebcba4edb3da90950967d4a1933/LICENSE-APACHE"
+        }
+      ]
+    },
+    "texts/dispatch-0.2.0-manifest.txt": {
+      "sha256": "05c60b829931ef7f1f130735843c11f5cf9cc69546eca5fc941d014781c68e31",
+      "sources": [
+        {
+          "crate": "dispatch-0.2.0",
+          "file": "Cargo.toml.orig"
         }
       ]
     },
@@ -1289,6 +1496,15 @@
         }
       ]
     },
+    "texts/hexf-parse-0.2.1-manifest.txt": {
+      "sha256": "4a56dbdbc12054fd33b7a2634a45cbbe6fe12f5e6f4081002cbfa527f7220c70",
+      "sources": [
+        {
+          "crate": "hexf-parse-0.2.1",
+          "file": "Cargo.toml.orig"
+        }
+      ]
+    },
     "texts/jni-rs-LICENSE-APACHE.txt": {
       "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
       "sources": [
@@ -1325,6 +1541,24 @@
         }
       ]
     },
+    "texts/malloc_buf-0.0.6-manifest.txt": {
+      "sha256": "d87624d9d117489bd49dbaeb70077a0721e00ac2a76eb371faec818a92da5661",
+      "sources": [
+        {
+          "crate": "malloc_buf-0.0.6",
+          "file": "Cargo.toml"
+        }
+      ]
+    },
+    "texts/malloc_buf-later-LICENSE.txt": {
+      "sha256": "aced7b57e474a63edb5a724954222bf7659c01ceef0e648a03af799582991db7",
+      "sources": [
+        {
+          "git_blob": "c852b1d181129b0ea5ca454ce3c370cbe8586692",
+          "url": "https://raw.githubusercontent.com/SSheldon/malloc_buf/d9a3e539642bd90e07df458d226b19cdfa606863/LICENSE"
+        }
+      ]
+    },
     "texts/ndk-LICENSE-MIT.txt": {
       "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
       "sources": [
@@ -1339,6 +1573,33 @@
         {
           "git_blob": "9cf106272ac3b56b0c4c80218e8fc10a664ca5f4",
           "url": "https://raw.githubusercontent.com/rust-mobile/ndk/f414cabc12211ebcba4edb3da90950967d4a1933/LICENSE-MIT"
+        }
+      ]
+    },
+    "texts/objc2-LICENSE-APACHE.txt": {
+      "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+      "sources": [
+        {
+          "git_blob": "367635181689ec6e1efadf43eaa48503acaf34a8",
+          "url": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+        }
+      ]
+    },
+    "texts/objc2-LICENSE-MIT.txt": {
+      "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+      "sources": [
+        {
+          "git_blob": "ce8c4c17fd88f6cf5f3720c08fa685434e3cbcbb",
+          "url": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+        }
+      ]
+    },
+    "texts/objc2-LICENSE-ZLIB.txt": {
+      "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+      "sources": [
+        {
+          "git_blob": "e53b4121d96c9c337cc7fee57c0177e4a63b1da0",
+          "url": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
         }
       ]
     },
@@ -1408,6 +1669,10 @@
         {
           "git_blob": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe",
           "url": "https://raw.githubusercontent.com/gfx-rs/wgpu/dc1e50e08cd4a5c8d6c3e8a180e93535d40bec4a/LICENSE.APACHE"
+        },
+        {
+          "git_blob": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe",
+          "url": "https://raw.githubusercontent.com/gfx-rs/wgpu/993fc39b07e8a4418a15043265298d7bc016d059/LICENSE.APACHE"
         }
       ]
     },
@@ -1417,6 +1682,10 @@
         {
           "git_blob": "4699691b8ed37738afcbcd591c91f7759472c3d0",
           "url": "https://raw.githubusercontent.com/gfx-rs/wgpu/dc1e50e08cd4a5c8d6c3e8a180e93535d40bec4a/LICENSE.MIT"
+        },
+        {
+          "git_blob": "4699691b8ed37738afcbcd591c91f7759472c3d0",
+          "url": "https://raw.githubusercontent.com/gfx-rs/wgpu/993fc39b07e8a4418a15043265298d7bc016d059/LICENSE.MIT"
         }
       ]
     },
