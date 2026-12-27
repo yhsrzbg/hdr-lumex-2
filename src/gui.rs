@@ -87,7 +87,10 @@ fn primary(text: &str) -> Button<'_> {
 }
 
 fn card() -> Frame {
-    Frame::new().fill(PANEL).corner_radius(9).inner_margin(12)
+    Frame::new()
+        .fill(Color32::WHITE)
+        .corner_radius(10)
+        .inner_margin(15)
 }
 
 impl Lumex {
@@ -390,14 +393,20 @@ fn dashboard(ui: &mut Ui, report: &Report, mut reset: bool) {
         ui.colored_label(AMBER, warning);
     }
     ui.small("Sample estimates   /   Hover for values   ·   Ctrl or Cmd + scroll to zoom   ·   Drag to pan");
-    let height = ((ui.available_height() - 200.) / 2.65).clamp(160., 335.);
+    let height = ((ui.available_height() - 282.) / 2.65).clamp(160., 335.);
     timelines::show(ui, report, height, reset);
     let height = (height * 0.68).clamp(110., 190.);
     card().show(ui, |ui| {
+        *ui.visuals_mut() = egui::Visuals::light();
+        ui.visuals_mut().extreme_bg_color = Color32::WHITE;
         ui.horizontal_wrapped(|ui| {
-            ui.strong("APL distribution");
+            ui.label(
+                RichText::new("APL distribution")
+                    .size(17.)
+                    .color(Color32::from_rgb(38, 50, 71)),
+            );
             ui.colored_label(
-                MUTED,
+                Color32::from_rgb(80, 98, 124),
                 format!(
                     "Samples per 1% bin     ·     Mean {:.2}%     ·     Median {:.2}%",
                     s.mean_apl, s.median_apl
@@ -411,7 +420,7 @@ fn dashboard(ui: &mut Ui, report: &Report, mut reset: bool) {
             .map(|(i, &count)| {
                 Bar::new(i as f64 + 0.5, count as f64)
                     .width(0.88)
-                    .fill(BLUE)
+                    .fill(Color32::from_rgb(50, 193, 116))
             })
             .collect();
         let mut plot = Plot::new("apl")

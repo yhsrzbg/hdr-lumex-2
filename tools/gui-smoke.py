@@ -110,6 +110,12 @@ def exercise(dpy, short, long):
     wait(lambda: shot().getpixel((1110, 76)) == (39, 52, 72), "Reset view button")
     time.sleep(0.5)
     initial = shot("initial")
+    # The second title must be legible on its own row, above the colored plot.
+    title = initial.crop((235, 432, 472, 470)).resize((711, 114))
+    title_text = sp.check_output(["tesseract", "stdin", "stdout", "--psm", "7"],
+                                 input=b"P6\n711 114\n255\n" + title.tobytes()).decode().strip()
+    print("Gamut title", title_text)
+    assert "color gamut over time" in title_text.lower(), title_text
     xd("mousemove", "--window", window.id, 683, 281, "keydown", "ctrl",
        "click", "--repeat", 4, "--delay", 100, 4, "keyup", "ctrl")
     xd("mousemove", "--window", window.id, 140, 530)

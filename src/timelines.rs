@@ -71,6 +71,8 @@ fn label(p: &Painter, x: f32, y: f32, anchor: Align2, value: &str, size: f32, co
 fn header(p: &Painter, r: Rect, gamut: bool, compact: bool, report: &Report) {
     let title = if gamut {
         "Color gamut over time"
+    } else if r.width() < 760. {
+        "Brightness over time  ·  PQ (nit)"
     } else {
         "Brightness over time"
     };
@@ -100,7 +102,7 @@ fn header(p: &Painter, r: Rect, gamut: bool, compact: bool, report: &Report) {
         if !gamut {
             p.line_segment(
                 [pos2(right - 8., ly), pos2(right + 8., ly)],
-                Stroke::new(1.7, color),
+                Stroke::new(1.7_f32, color),
             );
         }
         p.circle_filled(pos2(right, ly), 4.5, color);
@@ -136,7 +138,7 @@ fn header(p: &Painter, r: Rect, gamut: bool, compact: bool, report: &Report) {
                 TEXT,
             );
         }
-        if left > x + 118. {
+        if r.width() >= 760. {
             label(
                 p,
                 x,
@@ -156,9 +158,9 @@ fn y_at(r: Rect, fraction: f64) -> f32 {
 
 fn axes(p: &Painter, r: Rect, view: View, gamut: bool) {
     let grid = Stroke::new(
-        1.,
+        1_f32,
         if gamut {
-            Color32::from_white_alpha(100)
+            Color32::from_white_alpha(62)
         } else {
             GRID
         },
@@ -193,7 +195,7 @@ fn axes(p: &Painter, r: Rect, view: View, gamut: bool) {
             MUTED,
         );
     }
-    p.rect_stroke(r, 0, Stroke::new(1., GRID), egui::StrokeKind::Outside);
+    p.rect_stroke(r, 0, Stroke::new(1_f32, GRID), egui::StrokeKind::Outside);
 }
 
 // Keep both sides of every band on the same timestamps. Independent reduction
@@ -207,21 +209,17 @@ fn gamut_indices(samples: &[Sample], columns: usize) -> Vec<usize> {
     for (i, chunk) in samples.chunks(chunk_size).enumerate() {
         let mut keep = [0; 8];
         keep[1] = chunk.len() - 1;
+        let mut min = [f64::INFINITY; 3];
+        let mut max = [f64::NEG_INFINITY; 3];
         for (j, s) in chunk.iter().enumerate() {
-            for (k, f) in ([
-                |s: &Sample| s.r709,
-                |s: &Sample| s.rp3,
-                |s: &Sample| s.r2020,
-            ] as [fn(&Sample) -> f64; 3])
-                .iter()
-                .enumerate()
-            {
-                let slot = 2 + 2 * k;
-                if f(s) < f(&chunk[keep[slot]]) {
-                    keep[slot] = j;
+            for (k, ratio) in [s.r709, s.rp3, s.r2020].into_iter().enumerate() {
+                if ratio < min[k] {
+                    min[k] = ratio;
+                    keep[2 + 2 * k] = j;
                 }
-                if f(s) > f(&chunk[keep[slot + 1]]) {
-                    keep[slot + 1] = j;
+                if ratio > max[k] {
+                    max[k] = ratio;
+                    keep[3 + 2 * k] = j;
                 }
             }
         }
@@ -343,26 +341,48 @@ pub(super) fn show(ui: &mut Ui, report: &Report, height: f32, reset: bool) {
                 if points.len() == 1 {
                     inner.circle_filled(points[0], 3., col);
                 } else {
-                    inner.add(egui::Shape::line(points, Stroke::new(1.8, col)));
+                    inner.add(egui::Shape::line(points, Stroke::new(1.8_f32, col)));
                 }
             }
         }
         if let Some(s) = cursor {
             let x = view.x(plot, s.time).clamp(plot.left(), plot.right());
-            inner.vline(x, plot.y_range(), Stroke::new(1.2, TEXT));
+            inner.vline(x, plot.y_range(), Stroke::new(1.2_f32, TEXT));
             if !gamut {
                 for (value, col) in [(s.peak, PEAK), (s.avg, AVG)] {
                     inner.circle(
                         pos2(x, y_at(plot, color::apl_percent(value) / 100.)),
                         4.,
                         col,
-                        Stroke::new(1.5, Color32::WHITE),
+                        Stroke::new(1.5_f32, Color32::WHITE),
                     );
                 }
             }
-            response.on_hover_ui_at_pointer(|ui|{
-                ui.strong(clock(s.time,true));
-                ui.monospace(format!("Peak    {:.2} nit\nAverage {:.2} nit\nRec.709          {:.2}%\nP3 outside 709   {:.2}%\n2020 outside P3  {:.2}%",s.peak,s.avg,100.*s.r709,100.*s.rp3,100.*s.r2020));
+            response.on_hover_ui_at_pointer(|ui| {
+                ui.strong(clock(s.time, true));
+                egui::Grid::new("sample-values")
+                    .spacing(vec2(12., 4.))
+                    .show(ui, |ui| {
+                        for (name, value, color) in [
+                            ("Peak", format!("{:.2} nit", s.peak), PEAK),
+                            ("Average", format!("{:.2} nit", s.avg), AVG),
+                            ("Rec.709", format!("{:.2}%", s.r709 * 100.), GAMUT[0]),
+                            ("P3 outside 709", format!("{:.2}%", s.rp3 * 100.), GAMUT[1]),
+                            (
+                                "Rec.2020 outside P3",
+                                format!("{:.2}%", s.r2020 * 100.),
+                                GAMUT[2],
+                            ),
+                        ] {
+                            ui.horizontal(|ui| {
+                                let (dot, _) = ui.allocate_exact_size(vec2(8., 8.), Sense::hover());
+                                ui.painter().circle_filled(dot.center(), 4., color);
+                                ui.colored_label(Color32::from_gray(224), name);
+                            });
+                            ui.label(egui::RichText::new(value).color(Color32::WHITE).monospace());
+                            ui.end_row();
+                        }
+                    });
             });
         }
     }
