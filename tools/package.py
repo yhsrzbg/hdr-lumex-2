@@ -43,6 +43,28 @@ def write_json(path, data):
     path.write_bytes((json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode())
 
 
+def reject_build_paths(folder, stage):
+    roots = {ROOT.resolve(), Path(stage).resolve()}
+    cargo_home = os.environ.get("CARGO_HOME")
+    if cargo_home:
+        roots.add(Path(cargo_home).resolve())
+    prefixes = set()
+    for root in roots:
+        for value in (str(root), root.as_posix(), str(root).replace("\\", "/"),
+                      root.as_posix().replace("/", "\\")):
+            if value:
+                prefixes.add(value.encode())
+    temp_markers = ("/" + part + "/" for part in ("workspace", "tmp", "home/runner", "home/agent"))
+    markers = {value.encode() for value in temp_markers}
+    markers.update({b"D:" + b"/" + b"a" + b"/", b"C:" + b"/" + b"Users" + b"/" + b"runneradmin" + b"/"})
+    for path in sorted(Path(folder).rglob("*")):
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        if any(prefix in data for prefix in prefixes) or any(marker in data for marker in markers):
+            raise ValueError(f"Build-local path in review package: {path.relative_to(folder)}")
+
+
 def pack(folder, output):
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
         for file in sorted(folder.rglob("*"), key=lambda p: p.as_posix()):
@@ -274,6 +296,11 @@ def main():
                                       if line.strip())
         write_json(app / "audit.json", audit)
         write_json(src / "build-record/audit.json", audit)
+        audit["path_scan"] = "passed: repository, Cargo cache, staging and runner temporary paths absent"
+        write_json(app / "audit.json", audit)
+        write_json(src / "build-record/audit.json", audit)
+        reject_build_paths(app, stage)
+        reject_build_paths(src, stage)
         files = []
         for kind, folder in [("source", src), ("app", app)]:
             if kind == "app" and audit["blocked"]:
