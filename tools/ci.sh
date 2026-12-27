@@ -35,6 +35,12 @@ esac
 # runner's distro FFmpeg instead of the audited local build.
 export PKG_CONFIG_PATH="$ffmpeg_pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 pkg-config --modversion libavcodec
+rust_source_root="$PWD"
+rust_cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$rust_source_root=/src/hdr-lumex-2 --remap-path-prefix=$rust_cargo_home=/cargo"
+if [[ $RUNNER_OS == Windows ]]; then
+  export RUSTFLAGS="$RUSTFLAGS --remap-path-prefix=$(cygpath -m "$rust_source_root")=/src/hdr-lumex-2 --remap-path-prefix=$(cygpath -m "$rust_cargo_home")=/cargo"
+fi
 cargo build "${opts[@]}"
 cargo test "${opts[@]}" -- --nocapture
 wc -c "$bin"

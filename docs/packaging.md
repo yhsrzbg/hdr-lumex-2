@@ -18,7 +18,7 @@ python3 tools/package.py "$bin"
 ## 产物和退出状态
 
 - `*-app.zip` 含原生可执行文件、LICENSE、NOTICE、README、媒体库与 ECharts 声明、Rust 包许可清单、可找到的许可文本和审计记录。Linux 仍需系统 libva、libva-drm、图形驱动及窗口系统库。在 X11 下请安装 libxkbcommon-x11-0。macOS 为命令行可执行文件，尚未生成签名的 .app。
-- `*-source.zip` 含同一提交源码、Cargo.lock、目标 Cargo 依赖和离线索引、媒体库源归档及 `build-record/`。FFmpeg 配置记录里的本机构建前缀统一替换为 `<FFMPEG_BUILD_PREFIX>`；运行器映射的系统依赖前缀归一为 `/usr`，避免留下 runner 临时路径。构建脚本会在解压位置重新配置。归档文件名包含平台、架构和提交前 12 位。
+- `*-source.zip` 含同一提交源码、Cargo.lock、目标 Cargo 依赖和离线索引、媒体库源归档及 `build-record/`。FFmpeg 配置记录和嵌入配置中的本机构建前缀统一替换为 `<FFMPEG_BUILD_PREFIX>`，Rust 将源码与 Cargo 缓存路径映射到稳定虚拟目录；运行器映射的系统依赖前缀归一为 `/usr`，避免 runner 临时路径进入二进制或源码包。构建脚本会在解压位置重新配置。归档文件名包含平台、架构和提交前 12 位。
 - `audit.json` 记录完整提交、二进制 SHA-256、工具链、媒体源码摘要及运行库检查结果。`SHA256SUMS` 校验 ZIP 内容。应用 ZIP 会先解压，核对程序摘要，再从独立临时目录运行分析与导出。测试时程序的 PATH 不含开发工具，移除动态库搜索路径覆盖。只有退出码 0 可作为私有测试候选。退出码 2 表示运行依赖检查未通过，仅保留源码包、校验值及审计结果。其他错误应终止后续步骤。
 - 所有产物仅供内部核验。补充文本及证据见[依赖核查](licenses.md)。审计清单只含当前目标依赖。`resolution-only` 表示锁文件解析需要此 crate，当前目标编译图未直接使用。仍需核对内嵌资源、系统运行库、二进制再分发条件和源码是否完整。请保留两份 ZIP 与审计记录的对应关系。
 

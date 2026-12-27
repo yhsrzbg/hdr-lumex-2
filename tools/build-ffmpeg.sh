@@ -77,6 +77,24 @@ for api in "${accel[@]}"; do
     done
 done
 ./configure "${flags[@]}"
+# FFmpeg embeds FFMPEG_CONFIGURATION and data directories in libavutil. Keep
+# the actual install prefix in config.mak for make install, but normalize the
+# prefix strings in config.h before compiling so binaries carry no runner path.
+python3 - "$prefix" <<'PY'
+from pathlib import Path
+import sys
+
+prefix = sys.argv[1]
+values = {prefix, prefix.replace("\\", "/"), prefix.replace("/", "\\")}
+if sys.platform == "win32":
+    import subprocess
+    for option in ("-m", "-u"):
+        values.add(subprocess.check_output(["cygpath", option, prefix], text=True).strip())
+for value in sorted(values, key=len, reverse=True):
+    if value:
+        path = Path("config.h")
+        path.write_bytes(path.read_bytes().replace(value.encode(), b"<FFMPEG_BUILD_PREFIX>"))
+PY
 for api in "${accel[@]}"; do
     grep -iq "^#define CONFIG_HEVC_${api}_HWACCEL 1$" config_components.h || { echo "Missing HEVC $api" >&2; exit 1; }
 done
