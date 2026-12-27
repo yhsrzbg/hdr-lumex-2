@@ -60,6 +60,7 @@ def reject_build_paths(folder, stage):
                     "/tmp/" + "ffmpeg-", "/tmp/" + "dav1d-", "/tmp/" + "rustc-",
                     "/home/" + "runner" + "/", "/home/" + "agent" + "/")
     markers = {value.encode() for value in temp_markers}
+    markers.add(b"/Users/" + b"runner/")
     markers.update({b"D:" + b"/" + b"a" + b"/", b"C:" + b"/" + b"Users" + b"/" + b"runneradmin" + b"/"})
     for path in sorted(Path(folder).rglob("*")):
         if not path.is_file():
@@ -260,11 +261,16 @@ def check_app(archive, stage, exe_name, audit):
     # will actually ship, then run analysis outside the build directory.
     unpacked = stage / "test-app"
     with ZipFile(archive) as package:
+        if not package.getinfo(str(exe_name)).external_attr >> 16 & 0o111:
+            raise ValueError("Executable mode lost")
         package.extractall(unpacked)
     executable = unpacked / exe_name
     if sha(executable) != audit["binary_sha256"]:
         raise ValueError("Extracted binary hash mismatch")
     executable.chmod(0o755)
+    if audit["host"] == "macos":
+        import mac_bundle
+        mac_bundle.verify(unpacked)
     subprocess.run([sys.executable, ROOT / "tools/smoke.py", executable, "--isolated"], check=True)
 
 
@@ -293,7 +299,7 @@ def main():
         src.mkdir()
         shutil.copyfile(exe, app / exe.name)
         audit = {"commit": commit, "host": system, "arch": arch, "binary_sha256": sha(app / exe.name),
-                 "blocked": [], "scope": "v0.1.0 draft review candidate; not a public release",
+                 "blocked": [], "scope": "draft review candidate; not a public release",
                  "cargo": run("cargo", "--version"), "rustc": run("rustc", "-Vv")}
         metadata = sources(src, commit, system, audit)
         (src / "build-record").mkdir()
@@ -301,8 +307,9 @@ def main():
         if audit["unresolved_notices"]:
             audit["blocked"].append("Target Cargo packages have unresolved license notices")
         if system == "macos":
-            audit["blocked"].append("macOS distribution blocked pending Apple SDK binding review")
-        if audit["blocked"] and audit["blocked"][-1].startswith(("Target Cargo packages", "macOS distribution")):
+            import mac_bundle
+            mac_bundle.check_target(metadata, audit)
+        if audit["blocked"]:
             write_json(out / "audit.json", audit)
             print("Application and source withheld:", audit["blocked"])
             return 2
@@ -316,8 +323,9 @@ def main():
                 audit["blocked"].append("Dynamic media or missing library")
             audit["runtime"] = sorted(line.strip().split()[0] for line in deps.splitlines()[system == "macos":]
                                       if line.strip())
-        write_json(app / "audit.json", audit)
-        write_json(src / "build-record/audit.json", audit)
+        executable = exe.name
+        if system == "macos":
+            executable = mac_bundle.stage_bundle(app, src, audit)
         audit["path_scan"] = "passed: repository, Cargo cache, staging and runner temporary paths absent"
         write_json(app / "audit.json", audit)
         write_json(src / "build-record/audit.json", audit)
@@ -330,7 +338,7 @@ def main():
             file = stage / f"{base}-{kind}.zip"
             pack(folder, file)
             if kind == "app":
-                check_app(file, stage, exe.name, audit)
+                check_app(file, stage, executable, audit)
             files.append(file)
         write_json(out / "audit.json", audit)
         sums = []
