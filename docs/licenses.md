@@ -53,3 +53,8 @@ epaint_default_fonts 0.31.1 通过 include_bytes! 引入下列字体。随包文
 Windows GNU 与 Linux x86_64 的普通依赖图均不含这七项 `partial` crate。Windows/Linux 源码候选包只应收录该目标的解析图及构建/测试闭包，并通过包内空缓存离线重建核验；不能附带其他平台的 crate 源码。目标专属归档仍需携带该平台实际链接组件的完整对应源码和许可材料。
 
 Apple Silicon macOS 有五项 `partial` 普通依赖，并且 Apple SDK 衍生绑定是否可再分发尚未得到可依据的许可结论。**在补齐五项实际版本的完整 notice、并澄清 Apple SDK 条款边界前，macOS 应用与源码包均不进入公开分发候选。**构建或 CI 通过不解除许可阻塞。Windows/Linux 仍需逐包检查实际运行库、匹配源代码、`audit.json`、notice 和 SHA256 后才能考虑发布。
+
+
+## v0.1.0 Windows/Linux 发行补充（2026-12-27）
+
+两个平台的应用、完整对应源码及校验文件已在 [v0.1.0 Release](https://github.com/yhsrzbg/hdr-lumex-2/releases/tag/v0.1.0) 公开。最终针对 Linux 260 个、Windows 183 个原标记 file-present 的目标 crate 做了随包许可正文的非空、声明匹配和必要版权行自动检查，未发现此扫描范围内的阻塞项。原来补查的 verified/covered 条目保留。四个 ZIP 与审核记录的 SHA-256 通过独立匿名下载复核；目标源码 crate 归档均与 Cargo.lock 匹配。macOS 边界不变，仍不发布 macOS 预编译包。该核查不构成法律意见。
