@@ -14,7 +14,7 @@ const C1: f64 = 3424.0 / 4096.0;
 const C2: f64 = 2413.0 / 128.0;
 const C3: f64 = 2392.0 / 128.0;
 
-fn eotf(signal: f64) -> f64 {
+pub(crate) fn eotf(signal: f64) -> f64 {
     let p = signal.powf(1.0 / M2);
     ((p - C1).max(0.0) / (C2 - C3 * p)).powf(1.0 / M1)
 }
@@ -24,7 +24,7 @@ fn pq_lut() -> &'static [f64; 1024] {
     LUT.get_or_init(|| std::array::from_fn(|i| eotf(i as f64 / 1023.0)))
 }
 
-fn apl_percent(nits: f64) -> f64 {
+pub(crate) fn apl_percent(nits: f64) -> f64 {
     if nits <= 0.0 || !nits.is_finite() {
         return 0.0;
     }
