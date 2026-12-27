@@ -29,6 +29,8 @@ def closure(root, target, env=None):
            "--prefix", "none", "--format", "{p}"]
     if "apple-darwin" not in target:
         cmd.extend(["--features", "static-ffmpeg"])
+    else:
+        cmd.extend(["--no-default-features", "--features", "apple-gui"])
     rows = cargo(root, *cmd, env=env).splitlines()
     return {line.split(" (")[0].replace(" v", "-", 1) for line in rows
             if not line.startswith("hdr-lumex-2 v")}
@@ -45,9 +47,11 @@ def stage(src, audit):
     # build/test closure so an offline source archive can resolve the exact
     # locked target graph without carrying unrelated platform crate sources.
     compile_set = closure(src, target)
+    flags = ["--no-default-features", "--features", "apple-gui"] if "apple-darwin" in target else []
+
     def resolved(env=None):
         packages = json.loads(cargo(src, "metadata", "--format-version=1",
-                                    "--filter-platform", target, "--offline", env=env))
+                                    "--filter-platform", target, "--offline", *flags, env=env))
         return {p["name"] + "-" + p["version"] for p in packages["packages"] if p["source"]}
     resolved_set = resolved()
     selected = resolved_set | compile_set

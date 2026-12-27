@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 rustc -vV
-cargo tree --locked -i bindgen
+if [[ $RUNNER_OS == macOS ]]; then
+  cargo tree --locked --no-default-features --features apple-gui -i bindgen
+else
+  cargo tree --locked -i bindgen
+fi
 export CC=${CC:-cc}
 if [[ $RUNNER_OS == Windows ]]; then
   export CC=gcc
@@ -27,7 +31,7 @@ case "$RUNNER_OS" in
   macOS)
     # Avoid ffmpeg-sys-next 8.1.0's obsolete QTKit framework.
     # Apple ld resolves -lav* from our archive-only prefix.
-    opts=(--release --locked)
+    opts=(--release --locked --no-default-features --features apple-gui)
     export LIBCLANG_PATH="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib" ;;
 esac
 # ffmpeg-sys-next consults pkg-config during linking. Put the prefix built
@@ -71,3 +75,7 @@ else
   python3 tools/codecs.py "$bin" --hevc-only
 fi
 python3 tools/dynamic.py "$bin"
+
+if [[ $RUNNER_OS == macOS ]]; then
+  python3 tools/smoke.py "$bin" --isolated
+fi

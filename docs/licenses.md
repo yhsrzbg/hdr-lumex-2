@@ -1,6 +1,8 @@
 # 依赖和内嵌字体许可核查
 
-当前清单针对 `ffmpeg-next` 和 `ffmpeg-sys-next` 8.1.0、FFmpeg 7.1.5 的构建。保留仓库根目录 LICENSE、NOTICE、ECharts 随附文本以及构建脚本收集的原生库许可。应用包还应包含 [legal](../legal/) 中的覆盖清单与补充文本。
+本页下表和五项 macOS 缺口对应 v0.1.0。0.1.1-macos.1 的 [独立许可核查](macos-licenses.md) 和 [打包说明](macos.md) 记录了替代方案。新 macOS 普通依赖的补充证据为 8 项 verified、1 项 covered、0 项 partial。coverage.json 的 targets 反映当前依赖图，原版证据保留。
+
+原版清单针对 `ffmpeg-next` 和 `ffmpeg-sys-next` 8.1.0、FFmpeg 7.1.5 的构建。保留仓库根目录 LICENSE、NOTICE、ECharts 随附文本以及构建脚本收集的原生库许可。应用包还应包含 [legal](../legal/) 中的覆盖清单与补充文本。
 
 ## 核查范围和结果
 

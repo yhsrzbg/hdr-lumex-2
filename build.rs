@@ -37,6 +37,18 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").unwrap() == "windows" {
         windows_icon();
     }
+    #[cfg(target_os = "macos")]
+    if env::var_os("CARGO_FEATURE_APPLE_GUI").is_some() {
+        println!("cargo:rerun-if-changed=src/mac_host.m");
+        cc::Build::new()
+            .file("src/mac_host.m")
+            .flag("-fobjc-arc")
+            .compile("mac_host");
+        println!("cargo:rustc-link-lib=objc");
+        for framework in ["Cocoa", "OpenGL"] {
+            println!("cargo:rustc-link-lib=framework={framework}");
+        }
+    }
     println!("cargo:rerun-if-env-changed=FFMPEG_DIR");
     println!("cargo:rerun-if-env-changed=PKG_CONFIG_PATH");
     let Some(prefix) = env::var_os("FFMPEG_DIR") else {

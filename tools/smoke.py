@@ -42,6 +42,33 @@ with tempfile.TemporaryDirectory() as temp:
 
     src = "hdr.mp4"
     fixture(src)
+    if sys.platform == "darwin" and "--isolated" in sys.argv:
+        if "--launch-services" in sys.argv:
+            # Ask Launch Services to send an open-document event, like Finder.
+            # No positional video argument goes to the executable.
+            bundle = app.parents[2]
+            assert bundle.suffix == ".app"
+            log = root / "launch.log"
+            log.touch()
+            sp.run(["/usr/bin/open", "-n", "-W", "--stderr", log, "--env", "HDR_LUMEX_MAC_SMOKE=1",
+                    "--env", "PATH=/no-cli", "-a", bundle, root / src], cwd=root,
+                   check=True, timeout=50)
+            output = log.read_text()
+            print("Launch Services open-document test", flush=True)
+        else:
+            proc = sp.run([app, root / src], cwd=root, timeout=50, text=True, stderr=sp.PIPE,
+                          env=dict(environment, HDR_LUMEX_MAC_SMOKE="1"))
+            output = proc.stderr
+            if proc.returncode:
+                print(output, flush=True)
+                proc.check_returncode()
+        print(output, flush=True)
+        markers = ["MAC_DASHBOARD_OK", "MAC_SMOKE_RENDER_OK"]
+        if app.parents[2].suffix == ".app":
+            markers.append("MAC_APP_ICON_OK")
+        for marker in markers:
+            if marker not in output:
+                raise RuntimeError("Missing GUI verification: " + marker)
     for ext in ("mkv", "mov", "ts"):
         sp.run(["ffmpeg", "-nostdin", "-v", "error", "-i", src, "-c", "copy",
                 "remux." + ext], cwd=root, check=True)
