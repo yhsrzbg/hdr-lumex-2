@@ -47,6 +47,7 @@ def stage(src, audit):
         packages = json.loads(cargo(src, "metadata", "--format-version=1",
                                     "--filter-platform", target, "--offline", env=env))
         return {p["name"] + "-" + p["version"] for p in packages["packages"] if p["source"]}
+    resolved_set = resolved()
     selected = set(locked)
     if not compile_set <= selected:
         raise ValueError(f"Missing build dependencies: {compile_set - selected}")
@@ -103,8 +104,8 @@ def stage(src, audit):
         b'[source.crates-io]\nreplace-with = "local"\n[source.local]\nlocal-registry = "crates"\n')
     with tempfile.TemporaryDirectory(dir=src.parent) as empty:
         env = dict(os.environ, CARGO_HOME=empty, CARGO_NET_OFFLINE="true")
-        if resolved(env) != selected or closure(src, target, env) != compile_set:
-            raise ValueError("Offline dependency graph changed")
+        if resolved(env) != resolved_set or closure(src, target, env) != compile_set:
+            raise ValueError(f"Offline dependency graph changed: metadata={len(resolved(env))}/{len(resolved_set)}, tree={len(closure(src, target, env))}/{len(compile_set)}")
     audit["rust_sources"] = {"target": target, "locked": len(locked), "included": len(selected),
                              "build_and_test": len(compile_set)}
     print("Empty-cache offline dependency check:", audit["rust_sources"], flush=True)
