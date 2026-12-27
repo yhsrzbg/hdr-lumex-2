@@ -8,7 +8,7 @@
 
 - Windows x64：[下载 ZIP（9.95 MB）](https://github.com/yhsrzbg/hdr-lumex-2/releases/download/v0.1.0/hdr-lumex-2-windows-x86_64-479aff254b74-app.zip)
 - Linux x64：[下载 ZIP（9.07 MB）](https://github.com/yhsrzbg/hdr-lumex-2/releases/download/v0.1.0/hdr-lumex-2-linux-x86_64-479aff254b74-app.zip)
-- macOS arm64：当前暂无预编译版，可按[构建说明](docs/build.md)从源码构建
+- macOS Apple Silicon（预览版，4.76 MB）：[下载 ZIP](https://github.com/yhsrzbg/hdr-lumex-2/releases/download/v0.1.1-macos.1/hdr-lumex-2-macos-arm64-c7884853a74e-app.zip) · [发行说明与源码、校验值](https://github.com/yhsrzbg/hdr-lumex-2/releases/tag/v0.1.1-macos.1)
 
 [全部发行文件、对应源码与 SHA-256 校验值](https://github.com/yhsrzbg/hdr-lumex-2/releases/tag/v0.1.0)。下载对应平台应用包（`app.zip`）后解压运行。
 
