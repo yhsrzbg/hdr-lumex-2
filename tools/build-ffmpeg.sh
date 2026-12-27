@@ -27,6 +27,13 @@ fetch "$dav" 401813f1f89fa8fd4295805aa5284d9aed9bc7fc1fdbe554af4292f64cbabe21 \
     https://deb.debian.org/debian/pool/main/d/dav1d/dav1d_1.5.1.orig.tar.xz
 davsrc=$(mktemp -d "$base/dav1d-src.XXXXXX")
 tar -xf "$dav" -C "$davsrc" --strip-components=1
+# Normalize C compiler source and debug paths in both static media libraries.
+# Rust's own --remap-path-prefix cannot rewrite C object metadata.
+c_path_flags="-ffile-prefix-map=$root=/src/hdr-lumex-2 -fdebug-prefix-map=$root=/src/hdr-lumex-2"
+if [[ $(uname -s) == MINGW* || $(uname -s) == MSYS* ]]; then
+    c_path_flags+=" -ffile-prefix-map=$(cygpath -m "$root")=/src/hdr-lumex-2 -fdebug-prefix-map=$(cygpath -m "$root")=/src/hdr-lumex-2"
+fi
+export CFLAGS="${CFLAGS:-} $c_path_flags"
 meson setup "$davsrc/build" "$davsrc" --prefix="$prefix" --libdir=lib \
     --buildtype=release --default-library=static -Denable_tools=false -Denable_tests=false
 ninja -C "$davsrc/build" -j"${JOBS:-2}" install
@@ -90,6 +97,11 @@ if sys.platform == "win32":
     import subprocess
     for option in ("-m", "-u"):
         values.add(subprocess.check_output(["cygpath", option, prefix], text=True).strip())
+values.add(str(Path.cwd().parent.parent))
+values.add(str(Path.cwd().parent.parent).replace("\\", "/"))
+if sys.platform == "win32":
+    for option in ("-m", "-u"):
+        values.add(subprocess.check_output(["cygpath", option, str(Path.cwd().parent.parent)], text=True).strip())
 for value in sorted(values, key=len, reverse=True):
     if value:
         path = Path("config.h")
