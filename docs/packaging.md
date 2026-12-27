@@ -1,6 +1,6 @@
-# 私有 CI 打包与复核
+# 构建、测试与打包复核
 
-仅在受信的云端构建目录内执行。先按照 [构建说明](build.md) 或 `bash tools/ci.sh` 构建并完成测试。使用同一提交、同一工作区和刚验证过的二进制。打包器不上传、不签名、不创建 Release，也不下载驱动程序。需要 Python 3.11 以上、Git、Cargo、用于生成测试图的 FFmpeg CLI 和对应系统的依赖检查工具，打包前需缓存完整 Cargo.lock 依赖及索引。请预留至少 2 GiB 临时空间。
+本项目仅公开源代码，预编译应用包尚未获公开分发批准。只在受信的云端构建目录内进行私有复核。先按照 [构建说明](build.md) 或 `bash tools/ci.sh` 构建并完成测试。使用同一提交、同一工作区和刚验证过的二进制。打包器不签名、不创建 Release，也不下载驱动程序。需要 Python 3.11 以上、Git、Cargo、用于生成测试图的 FFmpeg CLI 和对应系统的依赖检查工具，打包前需缓存完整 Cargo.lock 依赖及索引。请预留至少 2 GiB 临时空间。
 
 ```bash
 bin=target/release/hdr-lumex-2
@@ -11,9 +11,9 @@ python3 tools/package.py "$bin"
 
 输出目录 `out/` 必须为空或不存在。脚本拒绝已跟踪文件发生变化的工作区，并在 Actions 中检查 GITHUB_SHA。归档项目文件来自 `git archive HEAD`。工作区中的未跟踪文件不会作为项目源码加入。请勿在有未跟踪源码、个人资料或私密路径的工作区构建。脚本会收录 FFmpeg 配置记录，里面可能含构建路径。脚本无法单凭文件名验证二进制与提交的对应关系，因此 CI 应在同一作业中从干净检出依次构建、验证和打包。
 
-## 下载私有测试包
+## 私有构建档案的测试包
 
-在 GitHub Actions 的 Native builds 中选取成功作业对应的提交。从 Artifacts 下载相应系统与架构的 app 和 source 两份归档。两份共享提交标识、审计记录与校验单。解压外层 ZIP 后将内层 ZIP 放在同一目录，用 SHA256SUMS 核验。Windows 可在 PowerShell 执行 `Get-FileHash *.zip -Algorithm SHA256` 对照。再将 app.zip 解压到单独目录，保留 DLL 和许可目录。Windows 启动 hdr-lumex-2.exe，macOS 和 Linux 运行 hdr-lumex-2。源码包含完整 Cargo.lock、目标依赖的上游 .crate 文件和完整离线索引，以及 FFmpeg、dav1d 和 nv-codec-headers 源码。Windows source 还含 libvpl、GCC 和 winpthreads 对应的 MSYS2 源码包及签名。测试产物保留 5 天，过期可在私有仓库中重新运行同一提交的工作流。仓库转为公开后该上传步骤不再启用。
+保留的私有构建档案可手动选择上传私有测试包。新源代码仓库的 CI 默认不打包、不上传。测试 ZIP 包含同一提交的 app、source、审计记录和 SHA256SUMS。外层 ZIP 解压后将内层 ZIP 放在同一目录核验；Windows 可用 `Get-FileHash *.zip -Algorithm SHA256`。应用 ZIP 解压到独立目录并保留 DLL 与许可目录。源码包含 Cargo.lock、目标依赖的上游 `.crate` 文件、本地离线索引、FFmpeg、dav1d 和 nv-codec-headers；Windows 源码还包含 libvpl、GCC 和 winpthreads 对应的 MSYS2 源码包及签名。私有测试产物保留 5 天，不是长期分发渠道。
 
 ## 产物和退出状态
 
@@ -37,7 +37,7 @@ esac
 bash tools/ci.sh
 ```
 
-构建脚本会从源码包的 `.build/` 复用 FFmpeg 7.1.5 和 dav1d 1.5.1 源码。Windows 和 Linux 还包含 nv-codec-headers 12.1.14.0。源码 ZIP 在 Linux 上的完整离线重建仍在复核中。需要替换库重新链接时，先解压源码，按需修改并重新压缩，更新构建脚本中的对应摘要，在新目录重新构建并记录修改。
+已在 Linux 空目录中对源码 ZIP 完成全程离线重建。Cargo 使用包内完整 crate registry，397 个锁定依赖无需联网；从包内 FFmpeg 7.1.5、dav1d 1.5.1 和 nv-codec-headers 源码重建后，16 项单元测试、1 项 C ABI 测试、视频入口、精度、编解码和 HDR10+ 拒绝检查通过。Windows 和 macOS 的 CI 通过，不代表这两个平台的源码 ZIP 已分别完成空缓存离线重建。需要替换库重新链接时，先解压源码，按需修改并重新压缩，更新构建脚本中的对应摘要，在新目录重新构建并记录修改。
 
 ## Windows 和可复现性边界
 

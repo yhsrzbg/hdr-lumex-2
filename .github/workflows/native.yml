@@ -5,6 +5,12 @@ on:
     paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      upload_private_artifacts:
+        description: Upload test artifacts only for internal private verification
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 jobs:
@@ -77,13 +83,13 @@ jobs:
         if: runner.os == 'Linux'
         run: /usr/bin/python3 tools/gui-smoke.py target/release/hdr-lumex-2 "$RUNNER_TEMP/gui-test"
       - name: Cache complete Cargo lock for source registry
-        if: runner.os == 'Linux' && github.event_name != 'pull_request' && github.event.repository.private
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.upload_private_artifacts && github.event.repository.private
         run: cargo fetch --locked
       - name: Stage verified app and corresponding source
-        if: runner.os != 'Windows' && github.event_name != 'pull_request' && github.event.repository.private
+        if: runner.os != 'Windows' && github.event_name == 'workflow_dispatch' && inputs.upload_private_artifacts && github.event.repository.private
         run: python3 tools/package.py target/release/hdr-lumex-2
       - name: Stage verified app and corresponding source in UCRT64
-        if: runner.os == 'Windows' && github.event_name != 'pull_request' && github.event.repository.private
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && inputs.upload_private_artifacts && github.event.repository.private
         shell: msys2 {0}
         run: |
           # MSYS2 deliberately starts with an isolated PATH. Add only Git for
@@ -93,10 +99,10 @@ jobs:
           cargo fetch --locked
           /ucrt64/bin/python3 tools/package.py target/release/hdr-lumex-2.exe
       - name: Check supplemental license evidence offline
-        if: runner.os == 'Linux' && github.event_name != 'pull_request' && github.event.repository.private
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.upload_private_artifacts && github.event.repository.private
         run: python3 legal/check.py
       - uses: actions/upload-artifact@v6
-        if: github.event_name != 'pull_request' && github.event.repository.private
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_private_artifacts && github.event.repository.private
         with:
           name: hdr-lumex-2-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-source
           path: |
@@ -107,7 +113,7 @@ jobs:
           compression-level: 0
           retention-days: 5
       - uses: actions/upload-artifact@v6
-        if: github.event_name != 'pull_request' && github.event.repository.private
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_private_artifacts && github.event.repository.private
         with:
           name: hdr-lumex-2-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-app
           path: |

@@ -1,5 +1,7 @@
 # HDR Lumex 2
 
+**公开分发状态：仅公开源代码。预编译应用包尚未获公开分发批准，本项目不提供应用下载。**
+
 原生 Rust 桌面 HDR10 视频分析器。将本地视频拖入窗口或按 Ctrl/Cmd + O 打开，查看亮度曲线、色域占比和 APL 分布。支持导出 PNG、可交互的离线 HTML 或 JSON。程序不会上传片源。
 
 ![在云端 Linux 用自生成测试片运行的原生界面](docs/evidence/gui.png)
@@ -37,3 +39,5 @@ MaxCLL、MaxFALL、平均值及 APL 来自采样画面。片源内已有黑边�
 [迁移基线](docs/baseline.md) · [阶段验证与限制](docs/verification.md) · [测试包和离线重建](docs/packaging.md) · [许可核查](docs/licenses.md) · [三平台 CI](.github/workflows/native.yml)
 
 本项目独立于 [HDR Lumex v3.2.0](https://github.com/yhsrzbg/hdr-lumex/tree/v3.2.0) 开发。采用 [GPL-3.0-or-later](LICENSE)，保留[原作者及上游 MIT 声明](NOTICE)。离线报告使用原版模板及 Apache ECharts，附带 [ECharts 许可证](assets/echarts.LICENSE.txt) 和 [NOTICE](assets/echarts.NOTICE.txt)。分发前请核对对应源码和第三方许可清单。
+
+依赖清单中有 7 个 crate 的 MIT 版权通知仍不完整，Apple SDK 衍生绑定另有再分发审查项。实际厂商 GPU、签名应用和全新系统部署尚未完成实机验收。详见[许可核查](docs/licenses.md)与[验证边界](docs/verification.md)。
