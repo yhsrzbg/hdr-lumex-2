@@ -3,6 +3,12 @@ Copyright (c) 2026 yhsrzbg
 
 Licensed under the GNU General Public License v3.0 or later. See LICENSE.
 
+The original application icon (assets/icon.png) and its platform sizes
+come from HDR Lumex, https://github.com/yhsrzbg/hdr-lumex/tree/v3.2.0
+The PNG was introduced in 3cc176b4972f36f5a76331e5daced47548b2a769
+when that project carried the MIT license reproduced below.
+PNG SHA-256: 9dca4b47dce1e654f7e78d5574df65b9ffb0d1cb66b96d09f154897b6db7756d
+
 HDR Lumex is derived from HiBluey/HDR_Video_Analyzer:
 https://github.com/HiBluey/HDR_Video_Analyzer
 
