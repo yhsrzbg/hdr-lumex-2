@@ -97,7 +97,14 @@ def notices(src, app, metadata, audit):
     for name in ["COPYING.LGPLv2.1", "LICENSE.md", "dav1d-COPYING"]:
         shutil.copyfile(record / name, legal / name)
     for name in ["config.h", "config_components.h", "config.mak"]:
-        shutil.copyfile(record / name, src / "build-record" / name)
+        data = (record / name).read_bytes()
+        prefix = (ROOT / ".build/ffmpeg").resolve()
+        for value in {str(prefix), prefix.as_posix(), str(prefix).replace("\\", "/"),
+                      prefix.as_posix().replace("/", "\\")}:
+            data = data.replace(value.encode(), b"<FFMPEG_BUILD_PREFIX>")
+        if any(token in data for token in (b"/workspace/", b"/tmp/", b"/home/runner/", b"/home/agent/")):
+            raise ValueError(f"Unnormalized build path in {name}")
+        (src / "build-record" / name).write_bytes(data)
     if "nv-codec-headers-12.1.14.0.tar.xz" in audit["archives"]:
         shutil.copytree(prefix / "include/ffnvcodec", legal / "ffnvcodec")
     manual = src / "legal"
