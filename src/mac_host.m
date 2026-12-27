@@ -218,6 +218,19 @@ static NSMenu *submenu(NSString *title) {
     }
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
+    // Finder uses CFBundleIconFile. Give the Dock the very same image.
+    NSBundle *bundle = NSBundle.mainBundle;
+    NSString *name = [bundle objectForInfoDictionaryKey:@"CFBundleIconFile"];
+    if (name.length) {
+        NSURL *url = [bundle URLForResource:name withExtension:nil];
+        NSImage *icon = url ? [[NSImage alloc] initWithContentsOfURL:url] : nil;
+        if (icon.isValid) {
+            NSApp.applicationIconImage = icon;
+            if (_view.smoke && NSApp.applicationIconImage.isValid)
+                fprintf(stderr, "MAC_APP_ICON_OK %lu representations\n",
+                        (unsigned long)icon.representations.count);
+        }
+    }
     NSApp.mainMenu = [NSMenu new];
     NSMenu *app = submenu(@"HDR Lumex 2");
     [app addItemWithTitle:@"Hide HDR Lumex 2" action:@selector(hide:) keyEquivalent:@"h"];

@@ -20,3 +20,7 @@ RUNNER_OS=macOS CARGO_NET_OFFLINE=true bash tools/ci.sh
 从 Git 检出构建也使用上述命令，首次构建移除 CARGO_NET_OFFLINE。打包时在同一干净检出运行 `cargo fetch --locked` 和 `python3 tools/package.py target/release/hdr-lumex-2`。目标使用 `--no-default-features --features apple-gui`。不要在仅含目标依赖的离线包上执行全平台 fetch。修改源码后可用相同过程编译与重新链接。
 
 本版本沿用 v0.1.0 的色彩、采样、解码和导出代码。macOS 原生窗口经项目自写接口调用系统框架。硬解可尝试 VideoToolbox，失败回退 CPU，AV1 使用软件解码。厂商硬件、下载隔离状态、真实用户拖放和文件面板交互不在自动测试覆盖范围内。
+
+## 应用图标
+
+打包器用 macOS 自带的 sips 和 iconutil 从 assets/icon.png 生成 AppIcon.icns，最大尺寸沿用 512 像素原图。Info.plist 和 Dock 使用同一文件。打包时在签名前写入图标，并检查解压后资源的签名摘要。原图来源见 [NOTICE](../NOTICE)。运行未打包的命令行程序时没有应用包资源。

@@ -63,7 +63,10 @@ with tempfile.TemporaryDirectory() as temp:
                 print(output, flush=True)
                 proc.check_returncode()
         print(output, flush=True)
-        for marker in ("MAC_DASHBOARD_OK", "MAC_SMOKE_RENDER_OK"):
+        markers = ["MAC_DASHBOARD_OK", "MAC_SMOKE_RENDER_OK"]
+        if app.parents[2].suffix == ".app":
+            markers.append("MAC_APP_ICON_OK")
+        for marker in markers:
             if marker not in output:
                 raise RuntimeError("Missing GUI verification: " + marker)
     for ext in ("mkv", "mov", "ts"):

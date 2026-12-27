@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      verify_packages:
+        description: Verify the Apple Silicon ZIPs without uploading
+        type: boolean
+        default: false
       upload_review_candidates:
         description: Build and verify the Apple Silicon draft candidate on the review branch
         type: boolean
@@ -20,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && '["macos-latest"]' || '["windows-2022","ubuntu-24.04","macos-latest"]') }}
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages) && '["macos-latest"]' || '["windows-2022","ubuntu-24.04","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     steps:
@@ -85,7 +89,7 @@ jobs:
         if: runner.os == 'Linux'
         run: /usr/bin/python3 tools/gui-smoke.py target/release/hdr-lumex-2 "$RUNNER_TEMP/gui-test"
       - name: Verify macOS source, bundle and toolchain
-        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates
+        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages)
         shell: bash
         run: |
           set -euo pipefail
@@ -108,11 +112,15 @@ jobs:
           "$RUNNER_TEMP/app/HDR Lumex 2.app/Contents/MacOS/hdr-lumex-2" --help
           python3 ../tools/smoke.py "$RUNNER_TEMP/app/HDR Lumex 2.app/Contents/MacOS/hdr-lumex-2" --isolated --launch-services
       - name: Rebuild and test extracted corresponding source with offline Cargo
-        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates
+        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages)
         shell: bash
         run: |
           set -euo pipefail
           ditto -x -k out/*-source.zip "$RUNNER_TEMP/rebuild"
+          cmp assets/icon.png "$RUNNER_TEMP/rebuild/assets/icon.png"
+          cmp tools/mac_bundle.py "$RUNNER_TEMP/rebuild/tools/mac_bundle.py"
+          cmp src/mac_host.m "$RUNNER_TEMP/rebuild/src/mac_host.m"
+          echo "Source ZIP contains original icon and bundle implementation"
           cd "$RUNNER_TEMP/rebuild"
           export CARGO_HOME="$RUNNER_TEMP/empty-cargo" CARGO_NET_OFFLINE=true MEDIA_CACHE_HIT=false
           mkdir "$CARGO_HOME"
