@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && '["macos-15"]' || '["windows-2022","ubuntu-24.04","macos-latest"]') }}
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && '["macos-latest"]' || '["windows-2022","ubuntu-24.04","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     steps:
@@ -106,6 +106,7 @@ jobs:
           ditto -x -k *-app.zip "$RUNNER_TEMP/app"
           codesign --verify --deep --strict "$RUNNER_TEMP/app/HDR Lumex 2.app"
           "$RUNNER_TEMP/app/HDR Lumex 2.app/Contents/MacOS/hdr-lumex-2" --help
+          python3 ../tools/smoke.py "$RUNNER_TEMP/app/HDR Lumex 2.app/Contents/MacOS/hdr-lumex-2" --isolated --launch-services
       - name: Rebuild and test extracted corresponding source with offline Cargo
         if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates
         shell: bash
