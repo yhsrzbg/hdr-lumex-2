@@ -64,8 +64,10 @@ def reject_build_paths(folder, stage):
         matched_root = next((prefix for prefix in sorted(prefixes, key=len, reverse=True) if prefix in data), None)
         if matched_root is not None:
             raise ValueError(f"Build-local repository/Cargo path in review package: {path.relative_to(folder)}")
-        if any(marker in data for marker in markers):
-            raise ValueError(f"Build-local runner temp path in review package: {path.relative_to(folder)}")
+        matched_marker = next((marker for marker in sorted(markers, key=len, reverse=True) if marker in data), None)
+        if matched_marker is not None:
+            label = matched_marker.decode("ascii", errors="replace")
+            raise ValueError(f"Build-local runner temp marker {label!r} in review package: {path.relative_to(folder)}")
 
 
 def pack(folder, output):
@@ -124,8 +126,17 @@ def notices(src, app, metadata, audit):
     for name in ["config.h", "config_components.h", "config.mak"]:
         data = (record / name).read_bytes()
         prefix = (ROOT / ".build/ffmpeg").resolve()
-        for value in {str(prefix), prefix.as_posix(), str(prefix).replace("\\", "/"),
-                      prefix.as_posix().replace("/", "\\")}:
+        source_root = ROOT.resolve()
+        values = {str(prefix), prefix.as_posix(), str(prefix).replace("\\", "/"),
+                  prefix.as_posix().replace("/", "\\"), str(source_root),
+                  source_root.as_posix(), str(source_root).replace("\\", "/"),
+                  source_root.as_posix().replace("/", "\\")}
+        if os.name == "nt":
+            import subprocess as sp
+            for path in (prefix, source_root):
+                for option in ("-m", "-u"):
+                    values.add(sp.check_output(["cygpath", option, str(path)], text=True).strip())
+        for value in sorted(values, key=len, reverse=True):
             data = data.replace(value.encode(), b"<FFMPEG_BUILD_PREFIX>")
         for entry in os.environ.get("PKG_CONFIG_PATH", "").split(os.pathsep):
             suffix = "/usr/share/pkgconfig"
