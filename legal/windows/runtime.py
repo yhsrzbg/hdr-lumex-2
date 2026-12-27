@@ -33,6 +33,27 @@ def fetch(folder, name, repo):
         verify(target, entry[key])
 
 
+def extract_zstd(folder, archive, members):
+    """Decompress explicitly before selective tar extraction on MSYS2.
+
+    GNU tar's automatic zstd child exits with status 70 on the Windows runner
+    for a verified libgcc package. Keeping the two stages separate also makes
+    decompressor failures visible and lets tar read a normal archive.
+    """
+    folder = Path(folder)
+    archive = Path(archive)
+    if not archive.is_absolute():
+        archive = folder / archive
+    tarball = archive.with_suffix("")
+    try:
+        with tarball.open("wb") as output:
+            subprocess.run(["zstd", "-q", "-d", "-c", archive.name],
+                           cwd=folder, stdout=output, check=True)
+        subprocess.run(["tar", "-xf", tarball.name, *members], cwd=folder, check=True)
+    finally:
+        tarball.unlink(missing_ok=True)
+
+
 def stage(src, app, audit):
     """Called after PE import traversal. Never substitute runtime DLLs."""
     bundled = {k: v for k, v in audit["runtime"].items() if v != "Windows"}
@@ -53,8 +74,8 @@ def stage(src, app, audit):
             work = Path(temp)
             fetch(work, binary, "ucrt64")
             member = "ucrt64/bin/" + dll
-            subprocess.run(["tar", "-xf", binary, member, ".BUILDINFO", ".PKGINFO", *entry["licenses"]],
-                           cwd=work, check=True)
+            extract_zstd(work, binary,
+                         [member, ".BUILDINFO", ".PKGINFO", *entry["licenses"]])
             verify(work / member, entry["sha256"])
             record = records / owner
             record.mkdir()
@@ -77,7 +98,7 @@ def stage(src, app, audit):
         source = f"{base}-{version}.src.tar.zst"
         if source not in source_hashes:
             fetch(sources, source, "sources")
-            subprocess.run(["tar", "-xf", source, base + "/PKGBUILD"], cwd=sources, check=True)
+            extract_zstd(sources, source, [base + "/PKGBUILD"])
             source_hashes[source] = INDEX["archives"][source]["sha256"]
         verify(sources / base / "PKGBUILD", entry["pkgbuild_sha256"])
     license_file = LOCK.with_name("MINGW-packages-LICENSE.txt")
