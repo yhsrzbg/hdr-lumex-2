@@ -51,8 +51,6 @@ def stage(src, audit):
         return {p["name"] + "-" + p["version"] for p in packages["packages"] if p["source"]}
     resolved_set = resolved()
     selected = resolved_set | compile_set
-    if not compile_set <= selected:
-        raise ValueError(f"Missing build dependencies: {compile_set - selected}")
     if not selected or not selected <= locked.keys():
         raise RuntimeError(f"Inconsistent Cargo target graph: {selected - locked.keys()}")
     directory = src / "crates"
