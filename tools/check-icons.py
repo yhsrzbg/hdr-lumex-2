@@ -70,11 +70,14 @@ def check_window(exe):
     from ctypes.wintypes import DWORD, HWND
     # The headless CI desktop needs software GL. This is a disposable copy
     # outside the ZIP, after the isolated CLI and PE checks have completed.
-    shutil.copyfile(Path(sys.executable).parent / "opengl32.dll", exe.parent / "opengl32.dll")
+    for dll in ("opengl32.dll", "libgallium_wgl.dll"):
+        shutil.copyfile(Path(sys.executable).parent / dll, exe.parent / dll)
+    # Mesa otherwise tries the runner's headless D3D12 device first.
+    env = dict(os.environ, GALLIUM_DRIVER="llvmpipe", LIBGL_ALWAYS_SOFTWARE="1")
     user = c.windll.user32
     user.FindWindowW.restype = HWND
     user.SendMessageW.restype = c.c_ssize_t
-    with subprocess.Popen([exe], cwd=exe.parent) as process:
+    with subprocess.Popen([exe], cwd=exe.parent, env=env, stderr=subprocess.PIPE) as process:
         try:
             deadline = time.monotonic() + 35
             while process.poll() is None and time.monotonic() < deadline:
@@ -88,6 +91,8 @@ def check_window(exe):
                         user.PostMessageW(window, 0x10, 0, 0)
                         return
                 time.sleep(0.2)
+            if process.poll() is not None:
+                print(process.stderr.read().decode(errors="replace")[-1500:])
             raise RuntimeError(f"Window icons unavailable, exit={process.poll()}")
         finally:
             try:
