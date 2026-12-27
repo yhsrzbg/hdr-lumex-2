@@ -112,13 +112,17 @@ jobs:
           test -n "$release_id"
           target=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq .target_commitish)
           test "$target" = "$GITHUB_SHA"
+          upload_url=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq '.upload_url | sub("\\{\\?name,label\\}$"; "")')
           prefix="hdr-lumex-2-linux-x86_64-${GITHUB_SHA:0:12}"
           mv out/audit.json "out/$prefix-audit.json"
           mv out/SHA256SUMS "out/$prefix-SHA256SUMS"
           for file in out/*-app.zip out/*-source.zip "out/$prefix-audit.json" "out/$prefix-SHA256SUMS"; do
             name=$(basename "$file")
-            gh api --method POST --header 'Content-Type: application/octet-stream' --input "$file" \
-              "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=$name" --jq .id >/dev/null
+            curl --fail --silent --show-error --output /dev/null --request POST \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header 'Accept: application/vnd.github+json' \
+              --header 'Content-Type: application/octet-stream' \
+              --data-binary "@$file" "$upload_url?name=$name"
           done
       - name: Upload Windows candidate to draft Release
         if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && !github.event.repository.private
@@ -130,15 +134,20 @@ jobs:
           if (-not $releaseId) { throw "v0.1.0 draft Release not found" }
           $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/$releaseId"
           if ($LASTEXITCODE -ne 0) { throw "Could not read v0.1.0 draft Release" }
-          $target = ($release | ConvertFrom-Json).target_commitish
+          $release = $release | ConvertFrom-Json
+          $target = $release.target_commitish
           if ($target -ne $env:GITHUB_SHA) { throw "v0.1.0 draft target does not match this build" }
+          $uploadUrl = $release.upload_url -replace '\{\?name,label\}$', ''
           $prefix = "hdr-lumex-2-windows-x86_64-$($env:GITHUB_SHA.Substring(0,12))"
           Move-Item out/audit.json "out/$prefix-audit.json"
           Move-Item out/SHA256SUMS "out/$prefix-SHA256SUMS"
           $files = @(Get-ChildItem out/*-app.zip, out/*-source.zip, "out/$prefix-audit.json", "out/$prefix-SHA256SUMS" | ForEach-Object { $_.FullName })
           foreach ($file in $files) {
             $name = [IO.Path]::GetFileName($file)
-            gh api --method POST --header "Content-Type: application/octet-stream" --input $file `
-              "repos/$env:GITHUB_REPOSITORY/releases/$releaseId/assets?name=$name" --jq .id | Out-Null
+            curl.exe --fail --silent --show-error --output NUL --request POST `
+              --header "Authorization: Bearer $env:GH_TOKEN" `
+              --header "Accept: application/vnd.github+json" `
+              --header "Content-Type: application/octet-stream" `
+              --data-binary "@$file" "$uploadUrl?name=$name"
             if ($LASTEXITCODE -ne 0) { throw "Could not upload candidate asset $name" }
           }
