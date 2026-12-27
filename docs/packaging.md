@@ -13,7 +13,7 @@ python3 tools/package.py "$bin"
 
 ## v0.1.0 审查候选包
 
-公开仓库的常规 CI 只构建和测试，不上传 Actions artifacts。经授权手动触发候选 workflow 时，Linux/Windows app 和匹配 source ZIP 上传到现有 Draft Release；脚本必须验证 Release 仍为 draft，且 tag 指向实际打包的提交。上传的候选不是公开下载。每个平台的源码包只包含 `cargo metadata --filter-platform` 解析图及 build/test 闭包需要的 `.crate` 源码，Cargo 本地索引仍留有锁定记录以验证解析结果；空缓存离线解析图必须与构建机一致。Windows 源码还包含 libvpl、GCC 和 winpthreads 对应的 MSYS2 源码包、签名与构建记录。
+公开仓库的常规 CI 只构建和测试，不上传 Actions artifacts。经授权手动触发候选 workflow 时，Linux/Windows app 和匹配 source ZIP 上传到现有 Draft Release；脚本必须验证 Release 仍为 draft，且 `target_commitish` 与实际打包提交完全相同。上传的候选不是公开下载。每个平台的源码包只包含 `cargo metadata --filter-platform` 解析图及 build/test 闭包需要的 `.crate` 源码，Cargo 本地索引仍留有锁定记录以验证解析结果；空缓存离线解析图必须与构建机一致。Windows 源码还包含 libvpl、GCC 和 winpthreads 对应的 MSYS2 源码包、签名与构建记录。
 
 ## 产物和退出状态
 

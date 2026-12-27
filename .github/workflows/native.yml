@@ -110,8 +110,8 @@ jobs:
         run: |
           draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.1.0" --jq .draft)
           test "$draft" = true
-          git fetch --no-tags origin refs/tags/v0.1.0:refs/tags/v0.1.0
-          test "$(git rev-list -n 1 v0.1.0)" = "$GITHUB_SHA"
+          target=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.1.0" --jq .target_commitish)
+          test "$target" = "$GITHUB_SHA"
           prefix="hdr-lumex-2-linux-x86_64-${GITHUB_SHA:0:12}"
           mv out/audit.json "out/$prefix-audit.json"
           mv out/SHA256SUMS "out/$prefix-SHA256SUMS"
@@ -124,8 +124,8 @@ jobs:
         run: |
           $draft = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v0.1.0" --jq .draft
           if ($draft -ne "true") { throw "v0.1.0 is not a draft Release" }
-          git fetch --no-tags origin refs/tags/v0.1.0:refs/tags/v0.1.0
-          if ((git rev-list -n 1 v0.1.0) -ne $env:GITHUB_SHA) { throw "v0.1.0 tag does not match this build" }
+          $target = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v0.1.0" --jq .target_commitish
+          if ($target -ne $env:GITHUB_SHA) { throw "v0.1.0 draft target does not match this build" }
           $prefix = "hdr-lumex-2-windows-x86_64-$($env:GITHUB_SHA.Substring(0,12))"
           Move-Item out/audit.json "out/$prefix-audit.json"
           Move-Item out/SHA256SUMS "out/$prefix-SHA256SUMS"

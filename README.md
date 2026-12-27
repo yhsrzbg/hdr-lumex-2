@@ -1,47 +1,39 @@
 # HDR Lumex 2
 
-**v0.1.0 审查状态：Windows x64 与 Linux x64 候选包仅在受限的 Draft Release 中供审查；尚未公开下载。macOS 因第三方许可通知和 Apple SDK 衍生绑定边界阻塞，当前不提供 macOS 应用包。**
-
-原生 Rust 桌面 HDR10 视频分析器。将本地视频拖入窗口或按 Ctrl/Cmd + O 打开，查看亮度曲线、色域占比和 APL 分布。支持导出 PNG、可交互的离线 HTML 或 JSON。程序不会上传片源。
+原生 Rust 桌面 HDR10 视频亮度与色域分析器。打开本地视频即可查看亮度曲线、色域占比和 APL 分布，并导出 PNG、离线 HTML 或 JSON 报告。
 
 ![在云端 Linux 用自生成测试片运行的原生界面](docs/evidence/gui.png)
 
+## 下载
+
+- Windows x64：发行包准备中
+- Linux x64：发行包准备中
+- macOS arm64：当前暂无预编译版，可按[构建说明](docs/build.md)从源码构建
+
 ## 使用
 
-按[构建说明](docs/build.md)生成可执行文件后，直接启动 `hdr-lumex-2`。也可以把文件路径作为唯一参数传入。
-
-- 默认 CPU 解码、每秒一个样本，每 2×2 像素取左上角。可切换为逐帧或每两秒，关闭像素子采样可检查每个像素。设置更改后按 **Run again**。分析中可随时按 **Cancel**。
-- **Prefer GPU decoding** 尝试平台硬解，失败后从头重试，最后回退 CPU。右上角显示实际解码器。解码后仍在 CPU 转色及统计。
-- 按住 Ctrl/Cmd 滚动缩放时间轴，拖动平移。亮度与色域图联动，悬浮查看邻近样本，**Reset view** 复位。APL 是分布图，横轴为百分比。
-- **Offline HTML** 内嵌完整样本和 ECharts，浏览器断网可读。**PNG image** 生成 1920×1280 全片摘要。导出请选择新文件名，现有文件不会被覆盖。
-- **v3 compatibility** 恢复原版 3840×2160 画布、XYZ 系数和范围映射。默认保留原始画幅，按校正后的算法计算。详细差异见[色彩与统计](docs/color.md)。
-
-### 数据导出
+构建后启动 `hdr-lumex-2`，也可以把视频路径作为唯一参数传入。拖入文件，或按 Ctrl/Cmd + O 选择视频。程序只读取本地文件，不上传片源。
 
 ```sh
 hdr-lumex-2 --analyze input.mkv --interval 1 --json data.json --html report.html --png summary.png
 hdr-lumex-2 --analyze input.mp4 --interval 0 --full --gpu --json all-frames.json
-hdr-lumex-2 --analyze input.ts --interval 2 --legacy --json reference.json
 ```
 
-间隔只接受 0、1、2。省略 `--json` 时将 JSON 写到标准输出。Windows 图形子系统下建议指定输出路径。JSON 和报告记录文件名，不写入源视频内容。
+间隔支持每帧、每秒或每两秒采样；像素可按 2×2 子采样或全像素分析。默认使用 CPU，可尝试平台硬解并在失败后回退 CPU。分析过程支持取消。
 
-## 输入与边界
+## 输入与功能
 
-读取 MKV、MP4、MOV、TS 视频流，支持 HEVC、H.264、VP9 以及 dav1d 软件解码 AV1。要求 10 位、PQ/ST 2084 与 BT.2020 原色，支持 BT.2020 非恒定亮度矩阵。拒绝 SDR、HLG、已识别的 Dolby Vision、HDR10+ 和其他不支持的动态元数据。矩阵或范围缺失时分别假设 BT.2020 NCL 和有限范围并标注。无法识别解码器未暴露的动态元数据。分辨率或信号范围中途变化时停止。
+- 支持 MKV、MP4、MOV、TS，视频解码包括 HEVC、H.264、VP9 与 AV1 软件解码。
+- 仅接受 10 位、PQ/ST 2084 和 BT.2020 HDR10 输入；拒绝 SDR、HLG 和已识别的不支持动态元数据。
+- 显示亮度曲线、色域比例、APL 直方图，以及基于采样画面的 MaxCLL、MaxFALL 等统计。
+- 支持交互缩放和多图联动；导出 PNG、可离线打开的 HTML 或 JSON。
 
-MaxCLL、MaxFALL、平均值及 APL 来自采样画面。片源内已有黑边计入统计。色域曲线表示互斥的像素占比。时间和像素子采样可能漏掉亮点，需精查时选择逐帧、全像素。
+采样间隔与像素子采样可能漏掉亮点。需要精查时使用逐帧和全像素模式。色域比例描述视频帧颜色，不代表显示器色域覆盖率。
 
-## 实现与验证
+## 构建与文档
 
-`eframe`、`egui_plot` 提供原生界面。Rust 通过 `ffmpeg-next` 及其 FFI 直接调用 FFmpeg 库，用 Rayon 并行分析。产品运行时无需 Electron、Node、WebView、Tauri、ffmpeg 或 ffprobe 命令。JavaScript 仅用于导出的 HTML。构建与测试依赖见[构建说明](docs/build.md)。
+`eframe` 和 `egui_plot` 提供原生 GUI。Rust 通过 FFmpeg 库读取和解码视频；运行应用不需要 Electron、Node.js、WebView、Tauri 或 FFmpeg 命令行程序。构建环境见[构建说明](docs/build.md)。
 
-[迁移基线](docs/baseline.md) · [阶段验证与限制](docs/verification.md) · [测试包和离线重建](docs/packaging.md) · [许可核查](docs/licenses.md) · [三平台 CI](.github/workflows/native.yml)
+[使用与验证](docs/verification.md) · [打包说明](docs/packaging.md) · [色彩与统计](docs/color.md) · [许可证](LICENSE) · [上游声明](NOTICE) · [第三方依赖许可](docs/licenses.md)
 
-## v0.1.0 候选下载
-
-应用包与对应源码包、`audit.json` 和平台专属 `SHA256SUMS` 仅放在[未发布的审查草稿](https://github.com/yhsrzbg/hdr-lumex-2/releases/tag/v0.1.0)中，只有仓库审查者可见。未完成审查前不公开应用下载。macOS 暂不提供候选包，原因和解除条件见[许可核查](docs/licenses.md)。平台测试、打包内容、硬件验证边界见[发行说明](docs/release-notes/v0.1.0.md)。
-
-本项目独立于 [HDR Lumex v3.2.0](https://github.com/yhsrzbg/hdr-lumex/tree/v3.2.0) 开发。采用 [GPL-3.0-or-later](LICENSE)，保留[原作者及上游 MIT 声明](NOTICE)。离线报告使用原版模板及 Apache ECharts，附带 [ECharts 许可证](assets/echarts.LICENSE.txt) 和 [NOTICE](assets/echarts.NOTICE.txt)。分发前请核对对应源码和第三方许可清单。
-
-依赖清单中有 7 个 crate 的 MIT 版权通知仍不完整，Apple SDK 衍生绑定另有再分发审查项。实际厂商 GPU、签名应用和全新系统部署尚未完成实机验收。详见[许可核查](docs/licenses.md)与[验证边界](docs/verification.md)。
+HDR Lumex 2 独立于 [HDR Lumex v3.2.0](https://github.com/yhsrzbg/hdr-lumex/tree/v3.2.0) 开发。项目采用 GPL-3.0-or-later，并保留上游版权和 MIT 声明。离线 HTML 报告使用 Apache ECharts，许可证和 NOTICE 随仓库及发行包提供。
