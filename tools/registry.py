@@ -40,15 +40,17 @@ def stage(src, audit):
     locked = {p["name"] + "-" + p["version"]: p["checksum"]
               for p in lock["package"] if "source" in p}
     metadata = json.loads(cargo(src, "metadata", "--format-version=1"))
-    # Cargo resolves more target-specific sources than rustc compiles, even
-    # in --locked mode. Keep that set intact, including optional dependencies.
+    # Cargo may resolve target-specific and optional dependencies that rustc
+    # does not compile. Keep the filtered metadata set as well as the full
+    # build/test closure so an offline source archive can resolve the exact
+    # locked target graph without carrying unrelated platform crate sources.
     compile_set = closure(src, target)
     def resolved(env=None):
         packages = json.loads(cargo(src, "metadata", "--format-version=1",
                                     "--filter-platform", target, "--offline", env=env))
         return {p["name"] + "-" + p["version"] for p in packages["packages"] if p["source"]}
     resolved_set = resolved()
-    selected = set(locked)
+    selected = resolved_set | compile_set
     if not compile_set <= selected:
         raise ValueError(f"Missing build dependencies: {compile_set - selected}")
     if not selected or not selected <= locked.keys():
@@ -106,7 +108,8 @@ def stage(src, audit):
         env = dict(os.environ, CARGO_HOME=empty, CARGO_NET_OFFLINE="true")
         if resolved(env) != resolved_set or closure(src, target, env) != compile_set:
             raise ValueError(f"Offline dependency graph changed: metadata={len(resolved(env))}/{len(resolved_set)}, tree={len(closure(src, target, env))}/{len(compile_set)}")
-    audit["rust_sources"] = {"target": target, "locked": len(locked), "included": len(selected),
-                             "build_and_test": len(compile_set)}
+    audit["rust_sources"] = {"target": target, "locked": len(locked),
+                             "resolved_for_target": len(resolved_set),
+                             "included": len(selected), "build_and_test": len(compile_set)}
     print("Empty-cache offline dependency check:", audit["rust_sources"], flush=True)
     return active, locked, compile_set

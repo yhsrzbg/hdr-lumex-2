@@ -1,6 +1,6 @@
 # HDR Lumex 2
 
-**公开分发状态：仅公开源代码。预编译应用包尚未获公开分发批准，本项目不提供应用下载。**
+**v0.1.0 审查状态：Windows x64 与 Linux x64 候选包仅在受限的 Draft Release 中供审查；尚未公开下载。macOS 因第三方许可通知和 Apple SDK 衍生绑定边界阻塞，当前不提供 macOS 应用包。**
 
 原生 Rust 桌面 HDR10 视频分析器。将本地视频拖入窗口或按 Ctrl/Cmd + O 打开，查看亮度曲线、色域占比和 APL 分布。支持导出 PNG、可交互的离线 HTML 或 JSON。程序不会上传片源。
 
@@ -37,6 +37,10 @@ MaxCLL、MaxFALL、平均值及 APL 来自采样画面。片源内已有黑边�
 `eframe`、`egui_plot` 提供原生界面。Rust 通过 `ffmpeg-next` 及其 FFI 直接调用 FFmpeg 库，用 Rayon 并行分析。产品运行时无需 Electron、Node、WebView、Tauri、ffmpeg 或 ffprobe 命令。JavaScript 仅用于导出的 HTML。构建与测试依赖见[构建说明](docs/build.md)。
 
 [迁移基线](docs/baseline.md) · [阶段验证与限制](docs/verification.md) · [测试包和离线重建](docs/packaging.md) · [许可核查](docs/licenses.md) · [三平台 CI](.github/workflows/native.yml)
+
+## v0.1.0 候选下载
+
+应用包与对应源码包、`audit.json` 和平台专属 `SHA256SUMS` 仅放在[未发布的审查草稿](https://github.com/yhsrzbg/hdr-lumex-2/releases/tag/v0.1.0)中，只有仓库审查者可见。未完成审查前不公开应用下载。macOS 暂不提供候选包，原因和解除条件见[许可核查](docs/licenses.md)。平台测试、打包内容、硬件验证边界见[发行说明](docs/release-notes/v0.1.0.md)。
 
 本项目独立于 [HDR Lumex v3.2.0](https://github.com/yhsrzbg/hdr-lumex/tree/v3.2.0) 开发。采用 [GPL-3.0-or-later](LICENSE)，保留[原作者及上游 MIT 声明](NOTICE)。离线报告使用原版模板及 Apache ECharts，附带 [ECharts 许可证](assets/echarts.LICENSE.txt) 和 [NOTICE](assets/echarts.NOTICE.txt)。分发前请核对对应源码和第三方许可清单。
 

@@ -16,11 +16,13 @@ if [[ ${MEDIA_CACHE_HIT:-false} != true ]]; then
   bash tools/build-ffmpeg.sh
 fi
 export FFMPEG_DIR="$PWD/.build/ffmpeg"
+ffmpeg_pkgconfig="$FFMPEG_DIR/lib/pkgconfig"
 opts=(--release --locked --features static-ffmpeg)
 bin=target/release/hdr-lumex-2
 case "$RUNNER_OS" in
   Windows)
     export FFMPEG_DIR="$(cygpath -m "$FFMPEG_DIR")"
+    ffmpeg_pkgconfig="$(cygpath -u "$FFMPEG_DIR")/lib/pkgconfig"
     bin+=.exe ;;
   macOS)
     # Avoid ffmpeg-sys-next 8.1.0's obsolete QTKit framework.
@@ -28,6 +30,11 @@ case "$RUNNER_OS" in
     opts=(--release --locked)
     export LIBCLANG_PATH="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib" ;;
 esac
+# ffmpeg-sys-next consults pkg-config during linking. Put the prefix built
+# from our pinned source archives first so the app cannot silently link the
+# runner's distro FFmpeg instead of the audited local build.
+export PKG_CONFIG_PATH="$ffmpeg_pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+pkg-config --modversion libavcodec
 cargo build "${opts[@]}"
 cargo test "${opts[@]}" -- --nocapture
 wc -c "$bin"

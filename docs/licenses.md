@@ -50,4 +50,6 @@ epaint_default_fonts 0.31.1 通过 include_bytes! 引入下列字体。随包文
 | Ubuntu-Light | Copyright 2011 Canonical Ltd. Licensed under the Ubuntu Font Licence 1.0. [UFL 1.0](../legal/texts/font-UFL.txt) |
 | emoji-icon-font | 字体未提供 name ID 0。附带 [MIT 文本](../legal/texts/font-emoji-icon-font-mit-license.txt) 标明 Copyright (c) 2014 John Slegers。 |
 
-上述记录用于私有测试包复核。对外分发前仍应核对未解决项、原生库与驱动边界、第三方资源和完整对应源码。
+Windows GNU 与 Linux x86_64 的普通依赖图均不含这七项 `partial` crate。Windows/Linux 源码候选包只应收录该目标的解析图及构建/测试闭包，并通过包内空缓存离线重建核验；不能附带其他平台的 crate 源码。目标专属归档仍需携带该平台实际链接组件的完整对应源码和许可材料。
+
+Apple Silicon macOS 有五项 `partial` 普通依赖，并且 Apple SDK 衍生绑定是否可再分发尚未得到可依据的许可结论。**在补齐五项实际版本的完整 notice、并澄清 Apple SDK 条款边界前，macOS 应用与源码包均不进入公开分发候选。**构建或 CI 通过不解除许可阻塞。Windows/Linux 仍需逐包检查实际运行库、匹配源代码、`audit.json`、notice 和 SHA256 后才能考虑发布。

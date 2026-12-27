@@ -235,11 +235,19 @@ def main():
         src.mkdir()
         shutil.copyfile(exe, app / exe.name)
         audit = {"commit": commit, "host": system, "arch": arch, "binary_sha256": sha(app / exe.name),
-                 "blocked": [], "scope": "private CI only; redistribution requires review",
+                 "blocked": [], "scope": "v0.1.0 draft review candidate; not a public release",
                  "cargo": run("cargo", "--version"), "rustc": run("rustc", "-Vv")}
         metadata = sources(src, commit, system, audit)
         (src / "build-record").mkdir()
         notices(src, app, metadata, audit)
+        if audit["unresolved_notices"]:
+            audit["blocked"].append("Target Cargo packages have unresolved license notices")
+        if system == "macos":
+            audit["blocked"].append("macOS distribution blocked pending Apple SDK binding review")
+        if audit["blocked"] and audit["blocked"][-1].startswith(("Target Cargo packages", "macOS distribution")):
+            write_json(out / "audit.json", audit)
+            print("Application and source withheld:", audit["blocked"])
+            return 2
         if system == "windows":
             windows_runtime(exe, app, audit)
             if not audit["blocked"]:

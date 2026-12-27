@@ -1,6 +1,6 @@
 # 构建、测试与打包复核
 
-本项目仅公开源代码，预编译应用包尚未获公开分发批准。只在受信的云端构建目录内进行私有复核。先按照 [构建说明](build.md) 或 `bash tools/ci.sh` 构建并完成测试。使用同一提交、同一工作区和刚验证过的二进制。打包器不签名、不创建 Release，也不下载驱动程序。需要 Python 3.11 以上、Git、Cargo、用于生成测试图的 FFmpeg CLI 和对应系统的依赖检查工具，打包前需缓存完整 Cargo.lock 依赖及索引。请预留至少 2 GiB 临时空间。
+v0.1.0 公开分发候选仅考虑 Windows x64 与 Linux x64。macOS 因五项未解决的 MIT notice 和 Apple SDK 衍生绑定边界阻塞，不能打包为公开候选。应用 ZIP、对应源码 ZIP、审计记录与 SHA256 只放在尚未发布的 GitHub Draft Release 中供审查；发布前任何二进制不得公开下载。先按照 [构建说明](build.md) 或 `bash tools/ci.sh` 构建并完成测试。使用同一提交、同一工作区和刚验证过的二进制。打包器不签名、不发布 Release，也不下载驱动程序。需要 Python 3.11 以上、Git、Cargo、用于生成测试图的 FFmpeg CLI 和对应系统的依赖检查工具。请预留至少 2 GiB 临时空间。
 
 ```bash
 bin=target/release/hdr-lumex-2
@@ -11,9 +11,9 @@ python3 tools/package.py "$bin"
 
 输出目录 `out/` 必须为空或不存在。脚本拒绝已跟踪文件发生变化的工作区，并在 Actions 中检查 GITHUB_SHA。归档项目文件来自 `git archive HEAD`。工作区中的未跟踪文件不会作为项目源码加入。请勿在有未跟踪源码、个人资料或私密路径的工作区构建。脚本会收录 FFmpeg 配置记录，里面可能含构建路径。脚本无法单凭文件名验证二进制与提交的对应关系，因此 CI 应在同一作业中从干净检出依次构建、验证和打包。
 
-## 私有构建档案的测试包
+## v0.1.0 审查候选包
 
-保留的私有构建档案可手动选择上传私有测试包。新源代码仓库的 CI 默认不打包、不上传。测试 ZIP 包含同一提交的 app、source、审计记录和 SHA256SUMS。外层 ZIP 解压后将内层 ZIP 放在同一目录核验；Windows 可用 `Get-FileHash *.zip -Algorithm SHA256`。应用 ZIP 解压到独立目录并保留 DLL 与许可目录。源码包含 Cargo.lock、目标依赖的上游 `.crate` 文件、本地离线索引、FFmpeg、dav1d 和 nv-codec-headers；Windows 源码还包含 libvpl、GCC 和 winpthreads 对应的 MSYS2 源码包及签名。私有测试产物保留 5 天，不是长期分发渠道。
+公开仓库的常规 CI 只构建和测试，不上传 Actions artifacts。经授权手动触发候选 workflow 时，Linux/Windows app 和匹配 source ZIP 上传到现有 Draft Release；脚本必须验证 Release 仍为 draft，且 tag 指向实际打包的提交。上传的候选不是公开下载。每个平台的源码包只包含 `cargo metadata --filter-platform` 解析图及 build/test 闭包需要的 `.crate` 源码，Cargo 本地索引仍留有锁定记录以验证解析结果；空缓存离线解析图必须与构建机一致。Windows 源码还包含 libvpl、GCC 和 winpthreads 对应的 MSYS2 源码包、签名与构建记录。
 
 ## 产物和退出状态
 
