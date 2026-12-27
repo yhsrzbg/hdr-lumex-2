@@ -1,6 +1,6 @@
-    Checking hdr-lumex-2 v0.1.0 (/workspace/hdr-lumex-2)
+    Checking hdr-lumex-2 v0.1.0 (<repo>)
     Finished `dev` profile [unoptimized] target(s) in 1.67s
-   Compiling hdr-lumex-2 v0.1.0 (/workspace/hdr-lumex-2)
+   Compiling hdr-lumex-2 v0.1.0 (<repo>)
     Finished `release` profile [optimized] target(s) in 6.64s
      Running unittests src/main.rs (target/release/build/hdr-lumex-2/b9640627f6861cf9/out/hdr_lumex_2-b9640627f6861cf9)
 

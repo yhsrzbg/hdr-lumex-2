@@ -2,7 +2,7 @@
    Compiling bindgen v0.72.1
    Compiling rustc-hash v2.1.5
    Compiling ffmpeg-next v8.1.0
-   Compiling hdr-lumex-2 v0.1.0 (/workspace/hdr-lumex-2)
+   Compiling hdr-lumex-2 v0.1.0 (<repo>)
    Compiling ffmpeg-sys-next v8.1.0
     Finished `dev` profile [unoptimized] target(s) in 14.53s
     Finished `release` profile [optimized] target(s) in 0.37s

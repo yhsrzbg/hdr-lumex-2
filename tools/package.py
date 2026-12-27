@@ -61,8 +61,11 @@ def reject_build_paths(folder, stage):
         if not path.is_file():
             continue
         data = path.read_bytes()
-        if any(prefix in data for prefix in prefixes) or any(marker in data for marker in markers):
-            raise ValueError(f"Build-local path in review package: {path.relative_to(folder)}")
+        matched_root = next((prefix for prefix in sorted(prefixes, key=len, reverse=True) if prefix in data), None)
+        if matched_root is not None:
+            raise ValueError(f"Build-local repository/Cargo path in review package: {path.relative_to(folder)}")
+        if any(marker in data for marker in markers):
+            raise ValueError(f"Build-local runner temp path in review package: {path.relative_to(folder)}")
 
 
 def pack(folder, output):
