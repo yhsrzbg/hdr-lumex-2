@@ -4,15 +4,16 @@ use super::{egui, extrema, nearest, Report};
 use crate::{color, Sample};
 use egui::{pos2, vec2, Align2, Color32, FontId, Mesh, Painter, Rect, Sense, Stroke, Ui};
 
-const TEXT: Color32 = Color32::from_rgb(38, 50, 71);
-const MUTED: Color32 = Color32::from_rgb(80, 98, 124);
-const GRID: Color32 = Color32::from_rgb(220, 226, 234);
-const PEAK: Color32 = Color32::from_rgb(255, 140, 0);
-const AVG: Color32 = Color32::from_rgb(30, 144, 255);
+pub(super) const BACKGROUND: Color32 = Color32::from_rgb(27, 44, 66);
+pub(super) const TEXT: Color32 = Color32::from_rgb(230, 241, 255);
+pub(super) const MUTED: Color32 = Color32::from_rgb(176, 198, 226);
+pub(super) const GRID: Color32 = Color32::from_rgb(53, 78, 108);
+const PEAK: Color32 = Color32::from_rgb(245, 171, 96);
+const AVG: Color32 = Color32::from_rgb(106, 197, 255);
 const GAMUT: [Color32; 3] = [
-    Color32::from_rgb(174, 182, 194),
-    Color32::from_rgb(244, 208, 63),
-    Color32::from_rgb(231, 76, 60),
+    Color32::from_rgb(116, 138, 165),
+    Color32::from_rgb(217, 191, 104),
+    Color32::from_rgb(219, 119, 110),
 ];
 
 #[derive(Clone, Copy)]
@@ -125,7 +126,7 @@ fn header(p: &Painter, r: Rect, gamut: bool, compact: bool, report: &Report) {
             p.rect_filled(
                 Rect::from_min_size(pos2(x, y + 16.), vec2(cell - 4., 42.)),
                 5,
-                Color32::from_rgb(241, 245, 250),
+                Color32::from_rgb(40, 63, 92),
             );
             label(p, x + 9., y + 27., Align2::LEFT_CENTER, key, 11.5, MUTED);
             label(
@@ -160,7 +161,7 @@ fn axes(p: &Painter, r: Rect, view: View, gamut: bool) {
     let grid = Stroke::new(
         1_f32,
         if gamut {
-            Color32::from_white_alpha(62)
+            Color32::from_white_alpha(41)
         } else {
             GRID
         },
@@ -322,7 +323,7 @@ pub(super) fn show(ui: &mut Ui, report: &Report, height: f32, reset: bool) {
     let visible = &samples[first..last];
     for (gamut, outer, plot, response) in panels {
         let p = ui.painter();
-        p.rect_filled(outer, 10, Color32::WHITE);
+        p.rect_filled(outer, 10, BACKGROUND);
         header(p, outer, gamut, compact, report);
         let inner = p.with_clip_rect(plot.expand(1.));
         let columns = (plot.width() * ui.ctx().pixels_per_point()).max(1.) as usize;
@@ -377,7 +378,7 @@ pub(super) fn show(ui: &mut Ui, report: &Report, height: f32, reset: bool) {
                             ui.horizontal(|ui| {
                                 let (dot, _) = ui.allocate_exact_size(vec2(8., 8.), Sense::hover());
                                 ui.painter().circle_filled(dot.center(), 4., color);
-                                ui.colored_label(Color32::from_gray(224), name);
+                                ui.colored_label(TEXT, name);
                             });
                             ui.label(egui::RichText::new(value).color(Color32::WHITE).monospace());
                             ui.end_row();

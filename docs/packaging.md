@@ -1,6 +1,6 @@
 # 构建、测试与打包复核
 
-0.1.1-macos.1 独立候选使用 [AppKit 和 apple-gui](macos.md)，请参阅[许可核查](macos-licenses.md)。下述历史平台限制针对 v0.1.0。
+v0.1.2 统一三平台发行。使用 verify_packages 在三平台解包验证应用并以空 Cargo 缓存重建对应源码。仅在匹配的草稿和审查分支上启用 upload_review_candidates。macOS 使用 [AppKit 和 apple-gui](macos.md)，请参阅[许可核查](macos-licenses.md)。下述历史平台限制针对 v0.1.0。
 
 v0.1.0 公开分发候选仅考虑 Windows x64 与 Linux x64。macOS 因五项未解决的 MIT notice 和 Apple SDK 衍生绑定边界阻塞，不能打包为公开候选。v0.1.0 的 Windows/Linux 应用、对应源码、审计记录和 SHA256 已在 [Release](https://github.com/yhsrzbg/hdr-lumex-2/releases/tag/v0.1.0) 公开。新一轮构建的应用 ZIP、对应源码 ZIP、审计记录与 SHA256 应先放入 Draft Release 审查，通过后再发布。先按照 [构建说明](build.md) 或 `bash tools/ci.sh` 构建并完成测试。使用同一提交、同一工作区和刚验证过的二进制。打包器不签名、不发布 Release，也不下载驱动程序。需要 Python 3.11 以上、Git、Cargo、用于生成测试图的 FFmpeg CLI 和对应系统的依赖检查工具。请预留至少 2 GiB 临时空间。
 

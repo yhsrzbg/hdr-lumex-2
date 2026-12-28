@@ -100,7 +100,7 @@ def stage_bundle(app, src, audit):
         "CFBundlePackageType": "APPL",
         "CFBundleInfoDictionaryVersion": "6.0",
         "CFBundleShortVersionString": version.split("-")[0],
-        "CFBundleVersion": "1",
+        "CFBundleVersion": version.split("-")[0],
         "LSMinimumSystemVersion": minimum,
         "NSHighResolutionCapable": True,
         "CFBundleDocumentTypes": [{

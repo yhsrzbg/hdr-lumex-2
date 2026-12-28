@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       upload_review_candidates:
-        description: Upload Windows and Linux candidates to the v0.1.0 draft Release
+        description: Attach verified packages to a matching draft only
         type: boolean
         required: false
         default: false
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.verify_packages && '["windows-2022","ubuntu-24.04","macos-15"]' || '["windows-2022","ubuntu-24.04","macos-latest"]') }}
+        os: [windows-2022, ubuntu-24.04, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     steps:
@@ -93,7 +93,7 @@ jobs:
         shell: msys2 {0}
         run: /ucrt64/bin/python3 tools/check-icons.py --pe
       - name: Verify macOS source, bundle and toolchain
-        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages)
+        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.verify_packages
         shell: bash
         run: |
           set -euo pipefail
@@ -116,7 +116,7 @@ jobs:
           "$RUNNER_TEMP/app/HDR Lumex 2.app/Contents/MacOS/hdr-lumex-2" --help
           python3 ../tools/smoke.py "$RUNNER_TEMP/app/HDR Lumex 2.app/Contents/MacOS/hdr-lumex-2" --isolated --launch-services
       - name: Rebuild and test extracted corresponding source with offline Cargo
-        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages)
+        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.verify_packages
         shell: bash
         run: |
           set -euo pipefail
@@ -131,32 +131,14 @@ jobs:
           export JOBS=3
           bash tools/ci.sh
           shasum -a 256 target/release/hdr-lumex-2
-      - name: Attach the macOS candidate to its matching draft only
-        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && github.ref == 'refs/heads/review/macos-arm64' && github.repository == 'yhsrzbg/hdr-lumex-2'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          prefix="hdr-lumex-2-macos-arm64-${GITHUB_SHA:0:12}"
-          mv out/audit.json "out/$prefix-audit.json"
-          mv out/SHA256SUMS "out/$prefix-SHA256SUMS"
-          for file in "out/$prefix"-{audit.json,SHA256SUMS,source.zip,app.zip}; do
-            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .tag_name == "v0.1.1-macos.1") | .id')
-            [[ "$id" =~ ^[0-9]+$ ]]
-            target=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq 'select(.draft and .tag_name == "v0.1.1-macos.1") | .target_commitish')
-            test "$target" = "$GITHUB_SHA"
-            curl -fsS -o /dev/null -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' \
-              --data-binary "@$file" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=${file##*/}"
-          done
       - name: Cache target Cargo graph for source registry
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages) && !github.event.repository.private
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.verify_packages && !github.event.repository.private
         run: cargo fetch --locked
       - name: Stage verified app and corresponding source
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages) && !github.event.repository.private
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.verify_packages && !github.event.repository.private
         run: python3 tools/package.py target/release/hdr-lumex-2
       - name: Stage verified app and corresponding source in UCRT64
-        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages) && !github.event.repository.private
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && inputs.verify_packages && !github.event.repository.private
         shell: msys2 {0}
         run: |
           # MSYS2 deliberately starts with an isolated PATH. Add only Git for
@@ -166,7 +148,7 @@ jobs:
           cargo fetch --locked
           /ucrt64/bin/python3 tools/package.py target/release/hdr-lumex-2.exe
       - name: Check supplemental license evidence offline
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && (inputs.upload_review_candidates || inputs.verify_packages) && !github.event.repository.private
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.verify_packages && !github.event.repository.private
         run: python3 legal/check.py
       - name: Inspect extracted Linux desktop files and live window
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.verify_packages
@@ -177,52 +159,30 @@ jobs:
         run: |
           pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-mesa
           /ucrt64/bin/python3 tools/check-icons.py
-      - name: Upload Linux candidate to draft Release
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && !github.event.repository.private
+      - name: Rebuild Linux package from extracted source with offline Cargo
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.verify_packages
+        run: bash tools/rebuild.sh
+      - name: Rebuild Windows package from extracted source with offline Cargo
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && inputs.verify_packages
+        shell: msys2 {0}
+        run: bash tools/rebuild.sh
+      - name: Attach only to matching draft for this commit
+        if: github.event_name == 'workflow_dispatch' && inputs.verify_packages && inputs.upload_review_candidates && github.repository == 'yhsrzbg/hdr-lumex-2' && github.ref == 'refs/heads/review/v0.1.2'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v0.1.0" and .draft) | .id')
-          test -n "$release_id"
-          target=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq .target_commitish)
-          test "$target" = "$GITHUB_SHA"
-          upload_url=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq '.upload_url | sub("\\{\\?name,label\\}$"; "")')
-          prefix="hdr-lumex-2-linux-x86_64-${GITHUB_SHA:0:12}"
-          mv out/audit.json "out/$prefix-audit.json"
-          mv out/SHA256SUMS "out/$prefix-SHA256SUMS"
-          for file in out/*-app.zip out/*-source.zip "out/$prefix-audit.json" "out/$prefix-SHA256SUMS"; do
-            name=$(basename "$file")
-            curl --fail --silent --show-error --output /dev/null --request POST \
-              --header "Authorization: Bearer $GH_TOKEN" \
-              --header 'Accept: application/vnd.github+json' \
-              --header 'Content-Type: application/octet-stream' \
-              --data-binary "@$file" "$upload_url?name=$name"
+          set -euo pipefail
+          cd out
+          file=$(ls *-app.zip)
+          prefix=${file%-app.zip}
+          tag=${prefix##*-}
+          test "$tag" = v0.1.2
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.draft and .tag_name == \"$tag\" and .target_commitish == \"$GITHUB_SHA\") | .id")
+          [[ "$id" =~ ^[0-9]+$ ]]
+          mv audit.json "$prefix-audit.json"
+          mv SHA256SUMS "$prefix-SHA256SUMS"
+          for asset in "$file" "$prefix-source.zip" "$prefix-audit.json" "$prefix-SHA256SUMS"; do
+            curl -fsS -o /dev/null -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' \
+              --data-binary "@$asset" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$asset"
           done
-      - name: Upload Windows candidate to draft Release
-        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && inputs.upload_review_candidates && !github.event.repository.private
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $releaseId = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v0.1.0" and .draft) | .id'
-          if (-not $releaseId) { throw "v0.1.0 draft Release not found" }
-          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/$releaseId"
-          if ($LASTEXITCODE -ne 0) { throw "Could not read v0.1.0 draft Release" }
-          $release = $release | ConvertFrom-Json
-          $target = $release.target_commitish
-          if ($target -ne $env:GITHUB_SHA) { throw "v0.1.0 draft target does not match this build" }
-          $uploadUrl = $release.upload_url.Split('{')[0]
-          $prefix = "hdr-lumex-2-windows-x86_64-$($env:GITHUB_SHA.Substring(0,12))"
-          Move-Item out/audit.json "out/$prefix-audit.json"
-          Move-Item out/SHA256SUMS "out/$prefix-SHA256SUMS"
-          $files = @(Get-ChildItem out/*-app.zip, out/*-source.zip, "out/$prefix-audit.json", "out/$prefix-SHA256SUMS" | ForEach-Object { $_.FullName })
-          foreach ($file in $files) {
-            $name = [IO.Path]::GetFileName($file)
-            $assetUrl = "${uploadUrl}?name=$name"
-            curl.exe --fail --silent --show-error --output NUL --request POST `
-              --header "Authorization: Bearer $env:GH_TOKEN" `
-              --header "Accept: application/vnd.github+json" `
-              --header "Content-Type: application/octet-stream" `
-              --data-binary "@$file" $assetUrl
-            if ($LASTEXITCODE -ne 0) { throw "Could not upload candidate asset $name" }
-          }

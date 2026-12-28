@@ -106,7 +106,7 @@ fn primary(text: &str) -> Button<'_> {
 
 fn card() -> Frame {
     Frame::new()
-        .fill(Color32::WHITE)
+        .fill(timelines::BACKGROUND)
         .corner_radius(10)
         .inner_margin(15)
 }
@@ -427,16 +427,19 @@ fn dashboard(ui: &mut Ui, report: &Report, mut reset: bool) {
     timelines::show(ui, report, height, reset);
     let height = (height * 0.68).clamp(110., 190.);
     card().show(ui, |ui| {
-        *ui.visuals_mut() = egui::Visuals::light();
-        ui.visuals_mut().extreme_bg_color = Color32::WHITE;
+        *ui.visuals_mut() = egui::Visuals::dark();
+        ui.visuals_mut().override_text_color = Some(timelines::MUTED);
+        ui.visuals_mut().widgets.noninteractive.fg_stroke.color = timelines::MUTED;
+        ui.visuals_mut().widgets.noninteractive.bg_stroke.color = timelines::GRID;
+        ui.visuals_mut().extreme_bg_color = timelines::BACKGROUND;
         ui.horizontal_wrapped(|ui| {
             ui.label(
                 RichText::new("APL distribution")
                     .size(17.)
-                    .color(Color32::from_rgb(38, 50, 71)),
+                    .color(timelines::TEXT),
             );
             ui.colored_label(
-                Color32::from_rgb(80, 98, 124),
+                timelines::MUTED,
                 format!(
                     "Samples per 1% bin     ·     Mean {:.2}%     ·     Median {:.2}%",
                     s.mean_apl, s.median_apl
@@ -450,7 +453,7 @@ fn dashboard(ui: &mut Ui, report: &Report, mut reset: bool) {
             .map(|(i, &count)| {
                 Bar::new(i as f64 + 0.5, count as f64)
                     .width(0.88)
-                    .fill(Color32::from_rgb(50, 193, 116))
+                    .fill(Color32::from_rgb(96, 203, 176))
             })
             .collect();
         let mut plot = Plot::new("apl")

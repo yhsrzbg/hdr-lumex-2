@@ -13,6 +13,7 @@ import subprocess
 import tarfile
 import tempfile
 import sys
+import tomllib
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -289,7 +290,8 @@ def main():
         raise SystemExit("Unexpected executable name")
     out = ROOT / "out"
     out.mkdir(exist_ok=True)
-    base = f"hdr-lumex-2-{system}-{arch}-{commit[:12]}"
+    version = tomllib.loads((ROOT / "Cargo.toml").read_text("utf-8"))["package"]["version"]
+    base = f"hdr-lumex-2-{system}-{arch}-v{version}"
     if any(out.iterdir()):
         raise SystemExit("Use an empty out/ directory to avoid mixing builds.")
     with tempfile.TemporaryDirectory(dir=ROOT / ".build") as temp:
@@ -299,7 +301,7 @@ def main():
         src.mkdir()
         shutil.copyfile(exe, app / exe.name)
         audit = {"commit": commit, "host": system, "arch": arch, "binary_sha256": sha(app / exe.name),
-                 "blocked": [], "scope": "draft review candidate; not a public release",
+                 "blocked": [], "version": version, "scope": "native application and corresponding source",
                  "cargo": run("cargo", "--version"), "rustc": run("rustc", "-Vv")}
         metadata = sources(src, commit, system, audit)
         (src / "build-record").mkdir()

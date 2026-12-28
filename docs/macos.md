@@ -1,8 +1,8 @@
-# HDR Lumex 2 · macOS Apple Silicon · 0.1.1-macos.1
+# HDR Lumex 2 · macOS Apple Silicon · 0.1.2
 
 解压后将 HDR Lumex 2.app 拖到“应用程序”。启动后按 ⌘O 选取本地 HDR10 视频，或将文件拖入窗口。分析和导出沿用 Rust 与 egui 界面。应用使用系统 AppKit 和 OpenGL 3.2，支持 Apple Silicon，不含 Intel 二进制。OpenGL 已被 Apple 标记为弃用，未来系统兼容性有待验证。
 
-程序仅作 ad hoc 完整性签名。没有 Developer ID 签名和 Apple 公证。Gatekeeper 可能阻止从互联网下载的副本启动。请先核对来源和校验值，参阅 [Apple 安全说明](https://support.apple.com/102445)。组织策略要求已公证应用时请勿安装此候选。最低系统版本取自 Mach-O 的 minos 字段，见 audit.json；仅在 CI 记录的系统版本做过运行验证。
+程序仅作 ad hoc 完整性签名。没有 Developer ID 签名和 Apple 公证。Gatekeeper 可能阻止从互联网下载的副本启动。请先核对来源和校验值，参阅 [Apple 安全说明](https://support.apple.com/102445)。组织策略要求已公证应用时请勿安装此应用。最低系统版本取自 Mach-O 的 minos 字段，见 audit.json；仅在 CI 记录的系统版本做过运行验证。
 
 在解压目录可运行以下命令。
 
